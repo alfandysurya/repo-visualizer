@@ -1,0 +1,30 @@
+/* Look: the "lingo" design system (github.com/bergside/awesome-design-skills, MIT). Green always means "happening now". */
+@font-face { font-family: Nunito; font-weight: 400 900; src: url(data:font/woff2;base64,__NUNITO__) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400 800; src: url(data:font/woff2;base64,__MONO__) format("woff2"); }
+:root { color-scheme: light dark; --canvas: light-dark(#f4f7f8, #18252b);
+  --surface: light-dark(#fff, #131f24); --soft: light-dark(#f7f7f7, #202f36); --line: light-dark(#e5e5e5, #37464f);
+  --text: light-dark(#3c3c3c, #f1f7fb); --dim: light-dark(#6b6b6b, #a9bac4); --link: light-dark(#0b73a8, #49c0f8);
+  --primary: #58cc02; --primary-edge: #46a302; --on-primary: #143300; --tint: light-dark(#e5f9d3, #203a22);
+  --danger: #ff4b4b; --danger-tint: light-dark(#ffe3e3, #4a2226); --danger-text: light-dark(#a81616, #ffb3b3);
+  --person: #ffc800; --trigger: #ff9600; --endpoint: #1cb0f6; --code: #8b9bab; --model: #ce82ff; --storage: #00b8a3; --external: #ff7ac6;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 600 16px/1.5 Nunito, system-ui, sans-serif; }
+h1 { font-size: 18px; font-weight: 900; line-height: 1.2; margin: 0; } h2, h3, p, ol, pre { margin: 0; }
+button, select { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+/* 3D button: a thick bottom edge that goes flat when pressed */
+.btn { min-height: 46px; padding: 8px 16px; background: var(--surface); border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 16px; font-weight: 800; }
+.btn:hover { background: var(--soft); }
+.btn:active { border-bottom-width: 2px; margin-top: 3px; min-height: 43px; }
+.btn[aria-pressed=true] { background: var(--tint); border-color: var(--primary); }
+.btn.go { background: var(--primary); border-color: var(--primary) var(--primary) var(--primary-edge); color: var(--on-primary); }
+/* Dark mode switch. No saved choice = follow the computer's setting. */
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+/* Square icon button */
+.ib { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--dim); }
+.ib:hover { background: var(--soft); color: var(--text); } .ib[aria-pressed=true] { background: var(--tint); color: var(--text); }
+.ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#theme[aria-checked=true] .moon, #theme[aria-checked=false] .sun { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

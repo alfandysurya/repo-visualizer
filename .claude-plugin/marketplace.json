@@ -1,0 +1,8 @@
+{
+  "name": "repo-visualizer",
+  "description": "Animated start-to-end explanations of git repos.",
+  "owner": { "name": "alfandysurya" },
+  "plugins": [
+    { "name": "repo-visualizer", "source": "./", "description": "Explains a git repo as an animated page: what is sent, how it is processed, what comes out." }
+  ]
+}

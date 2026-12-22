@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo visualizer</title>
+<style>
+__STYLE__
+/* The chart fills the window. Everything else floats on it. --l and --r: space taken on the left and right */
+body { height: 100dvh; overflow: hidden; --l: 328px; --r: 16px; --details: clamp(250px, 38vh, 390px); } body.noside { --l: 16px; }
+.float { position: fixed; z-index: 3; background: var(--surface); border: 2px solid var(--line); border-radius: 20px; box-shadow: 0 6px 20px #0000001f; }
+/* Left: repo folder, one folder per flow inside it, steps inside the flow */
+#side, #show { background: color-mix(in srgb, var(--surface) 62%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+#side { left: 16px; top: 16px; bottom: 16px; width: 296px; display: flex; flex-direction: column; overflow: hidden; transition: transform .32s cubic-bezier(.3, .8, .3, 1), opacity .25s, visibility .32s; }
+body.noside #side { transform: translateX(-320px); opacity: 0; visibility: hidden; }
+#toggle { position: fixed; z-index: 4; left: 25px; top: 25px; }   /* same place when the bar is open and closed */
+#controls, #panels { transition: left .32s cubic-bezier(.3, .8, .3, 1), right .32s cubic-bezier(.3, .8, .3, 1); }
+#side nav { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 12px; }
+#side header { padding: 7px 10px 4px 54px; } #side header .folder { min-height: 46px; padding-left: 4px; }
+#side h2 { font-size: 14px; font-weight: 900; padding: 0 8px; }
+#home { font-size: 14px; font-weight: 800; padding: 0 18px 8px; }
+#name { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+#flows { margin-left: 14px !important; }
+#show { left: 16px; top: 16px; max-width: 340px; min-height: 60px; display: flex; align-items: center; padding: 6px 18px 6px 58px; font-weight: 900; line-height: 1.2; transition: opacity .25s .1s, visibility .3s; } body:not(.noside) #show { opacity: 0; visibility: hidden; transition-delay: 0s; }
+#tools { right: var(--r); top: 16px; display: flex; flex-direction: column; padding: 4px; border-radius: 16px; } #tools hr { width: 26px; margin: 4px auto; border: 0; border-top: 2px solid var(--line); }
+#flows, #steps { list-style: none; margin: 0; padding: 0; }
+.folder { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.folder:hover { background: var(--soft); } .folder[aria-expanded=true] { background: var(--tint); }
+.folder svg { flex: none; width: 24px; height: 24px; fill: var(--line); stroke: var(--dim); stroke-width: 1.8; stroke-linejoin: round; } .folder[aria-expanded=true] svg { fill: var(--primary); stroke: var(--primary-edge); }
+.folder span { flex: 1; } .folder small { color: var(--dim); font-size: 13px; }
+#steps { margin: 6px 0 14px 6px; }
+#steps li { position: relative; }
+#steps li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 18px; width: 4px; height: 100%; background: var(--line); } #steps li.done:not(:last-child)::before { background: var(--primary); }
+#steps button { position: relative; width: 100%; min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 4px 6px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 14px; font-weight: 700; line-height: 1.25; color: var(--dim); }
+#steps button:hover { color: var(--text); }
+#steps b { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--line); font-size: 13px; font-weight: 900; }
+#steps .done b, #steps [aria-current] b { background: var(--primary); color: var(--on-primary); } #steps [aria-current] { color: var(--text); font-weight: 900; } #steps [aria-current] b { outline: 4px solid var(--tint); }
+#guide { flex: none; display: flex; flex-direction: column; padding: 10px 12px; border-top: 2px solid var(--line); }
+#guide button, #guide .key { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 1px 8px; font-size: 13px; line-height: 1.2; font-weight: 700; text-align: left; }
+#guide button { border: 2px solid transparent; border-radius: 12px; background: none; } #guide button:hover { background: var(--soft); } #guide [aria-pressed=true] { border-color: var(--k); background: var(--soft); }
+#guide .key { color: var(--dim); padding-left: 9px; } #guide .icon { width: 24px; height: 24px; border-radius: 8px; } #guide .icon svg { width: 16px; height: 16px; } #guide .num { min-width: 22px; height: 22px; font-size: 12px; margin-right: 2px; }
+.icon { width: 28px; height: 28px; }
+.icon { flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--k); display: grid; place-items: center; }
+.icon svg { position: static !important; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(light-dark(#d3dade, #2c3b43) 1.5px, transparent 1.6px) var(--gx, 0) var(--gy, 0) / var(--gs, 26px) var(--gs, 26px) var(--canvas); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; } #stage.drag { cursor: grabbing; } #stage.drag * { cursor: grabbing; }
+#world { position: absolute; top: 0; left: 0; transform-origin: 0 0; } #world.glide { transition: transform .35s ease-out; }
+#world > svg { position: absolute; inset: 0; overflow: visible; }
+#world path.edge { fill: none; stroke: light-dark(#d5dbde, #37464f); stroke-width: 4; stroke-linecap: round; } #world path.done { stroke: var(--primary); opacity: .45; }
+#world path.live { stroke: color-mix(in srgb, var(--primary) 35%, var(--canvas)); stroke-width: 12; stroke-linecap: butt; }
+/* Arrowheads show which way data goes. Small arrows run along the line in use. */
+.edge.fwd { marker-end: url(#tip); } .edge.back { marker-start: url(#tip); } .done.fwd { marker-end: url(#tip-done); } .done.back { marker-start: url(#tip-done); } .live.fwd { marker-end: url(#tip-live); } .live.back { marker-start: url(#tip-live); }
+#tip path { fill: light-dark(#bfc7cc, #54656f); } #tip-done path, #tip-live path { fill: var(--primary); }
+.chev { fill: none; stroke: var(--primary-edge); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.node { position: absolute; width: 236px; height: 88px; padding: 4px 8px 4px 12px; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surface);
+  border: 2px solid var(--k); border-bottom-width: 6px; border-radius: 16px; line-height: 1.15; font-weight: 800; font-size: 16px; transition: opacity .2s; }
+.node .icon { width: 38px; height: 38px; border-radius: 12px; } .node .icon svg { width: 24px; height: 24px; }
+.node span { min-width: 0; } .node small { display: block; margin-top: 3px; color: var(--dim); font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node small.addr, code { font-family: var(--mono); font-weight: 500; } .node small.addr { font-size: 11.5px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.node.later { opacity: .55; } .node.off { opacity: .15; }
+.node.now { background: var(--tint); outline: 4px solid var(--primary); outline-offset: 2px; }
+.node.process::after { content: ""; position: absolute; inset: -12px; border-radius: 26px; border: 4px solid var(--primary); opacity: calc(1 - var(--t)); transform: scale(calc(.96 + var(--t) * .1)); }
+.num { min-width: 26px; height: 26px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 13px; border: 2px solid var(--line); background: var(--surface);
+  color: var(--dim); font-size: 13px; font-weight: 900; line-height: 1; }
+.num.changes { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-text); }
+#world .nums { position: absolute; translate: -50% -50%; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; gap: 2px; }
+#world .num.next { animation: next .7s ease-in-out infinite alternate; } @keyframes next { to { border-color: var(--primary); background: var(--tint); color: var(--text); transform: scale(1.35); } }
+#world .num.now { background: var(--primary); border-color: var(--primary-edge); color: var(--on-primary); }
+.tag { position: absolute; z-index: 2; translate: -50% -50%; max-width: 240px; padding: 5px 12px 7px; border-radius: 12px; background: var(--primary); color: var(--on-primary);
+  box-shadow: inset 0 -3px var(--primary-edge); font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+/* Details: step name on top, then Input, Process, Output. The bar under each label has the color of the part (see the color guide) */
+#details { left: var(--l); right: 16px; bottom: 16px; height: var(--details); overflow: hidden; display: flex; flex-direction: column; transition: left .32s cubic-bezier(.3, .8, .3, 1); }
+#head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 8px 2px 20px; }
+#head h2 { flex: 1; min-width: 0; font-size: 18px; font-weight: 900; line-height: 1.2; animation: arrive .4s ease-out; } #head .num { margin-right: 10px; background: var(--primary); border-color: var(--primary-edge); color: var(--on-primary); vertical-align: 2px; }
+@keyframes arrive { from { opacity: 0; transform: translateX(28px); } }
+#upnext { position: relative; overflow: hidden; flex: none; max-width: 46%; min-height: 38px; padding: 4px 14px; border: 2px solid var(--line); border-radius: 12px; background: none; font-size: 14px; font-weight: 800; color: var(--dim); text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+#upnext::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tint); transform-origin: 0 0; transform: scaleX(var(--n, 0)); } #upnext { isolation: isolate; } #upnext:hover { background: var(--soft); } #upnext.soon { border-color: var(--primary); color: var(--text); }
+#panels { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } #panels.final { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panel { min-height: 0; display: flex; flex-direction: column; } .panel + .panel { border-left: 2px solid var(--line); }
+.panel .phase { flex: none; padding: 4px 20px; font-size: 14px; font-weight: 900; color: var(--dim); border-bottom: 5px solid color-mix(in srgb, var(--k) 40%, transparent); }
+.panel.now .phase { color: var(--text); border-bottom-color: var(--k); } .panel.wait .phase { border-bottom-color: var(--line); }
+.panel .body { flex: 1; min-height: 0; overflow: auto; padding: 10px 20px 14px; } .panel.wait .body { opacity: .3; }
+.panel h3 { font-size: 14px; font-weight: 800; color: var(--dim); } .panel h4 { margin: 0 0 6px; font-size: 17px; font-weight: 900; line-height: 1.3; }
+.panel h3 code { color: var(--text); font-size: 12px; overflow-wrap: anywhere; } .panel p { font-size: 15px; } .panel p.cap { font-size: 13px; } .panel p.effect { font-size: 13px; }
+pre { font: 500 13px/1.55 var(--mono); background: var(--soft); padding: 12px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.code { white-space: pre; overflow-x: auto; } pre mark { background: var(--tint); color: inherit; font-weight: 700; }
+.cap { font-size: 14px; color: var(--dim); margin: 8px 0 4px; overflow-wrap: anywhere; } a { color: var(--link); }
+.effect { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 10px; background: var(--danger-tint); color: var(--danger-text); font-size: 14px; font-weight: 800; }
+.warn { color: var(--danger-text); font-weight: 800; }
+/* Player: small, centered over the free space. Marks on the bar are the steps */
+#controls { left: max(var(--l), calc((100vw + var(--l) - var(--r)) / 2 - 330px)); right: max(var(--r), calc((100vw - var(--l) + var(--r)) / 2 - 330px)); bottom: calc(var(--details) + 26px); padding: 5px 8px; display: flex; align-items: center; gap: 4px; border-radius: 16px; }
+#controls .ib { width: 38px; height: 38px; } #controls .ib svg { fill: currentColor; stroke-width: 1.5; } #controls #play { width: 42px; height: 42px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: inset 0 -3px var(--primary-edge); }
+#track { flex: 1; min-width: 0; padding: 0 10px; } #now { display: flex; gap: 12px; font-size: 13px; line-height: 1.3; font-weight: 800; } #where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #time { color: var(--dim); font-variant-numeric: tabular-nums; }
+#bar { position: relative; height: 18px; } #bar i { position: absolute; top: 5px; width: 3px; height: 8px; margin-left: -1.5px; background: var(--surface); pointer-events: none; }
+#scrub { position: absolute; inset: 0; width: 100%; height: 18px; margin: 0; appearance: none; background: none; cursor: pointer; --p: 0; }
+#scrub::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(var(--primary) 0 0) 0 / calc(8px + (100% - 16px) * var(--p)) 100% no-repeat var(--line); }
+#scrub::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(var(--primary) 0 0) 0 / calc(8px + (100% - 16px) * var(--p)) 100% no-repeat var(--line); }
+#scrub::-webkit-slider-thumb { appearance: none; position: relative; z-index: 1; width: 16px; height: 16px; margin-top: -4px; border-radius: 50%; background: #fff; border: 4px solid var(--primary-edge); }
+#scrub::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid var(--primary-edge); }
+#controls #speed { width: 50px; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; }
+dialog { border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 16px; background: var(--surface); color: var(--text); max-width: 460px; padding: 24px; }
+dialog::backdrop { background: #0008; } dialog h2 { font-size: 24px; font-weight: 900; } dialog form { margin-top: 16px; }
+/* Big screen: details move to the right */
+@media (min-width: 1700px) { body { --r: 472px; } #controls { bottom: 16px; }
+  #details { left: auto; top: 16px; width: 440px; height: auto; } #head { flex-wrap: wrap; padding: 12px 16px; } #head h2 { flex: 1 0 100%; } #upnext { max-width: 100%; }
+  #panels, #panels.final { overflow: auto; grid-template-columns: minmax(0, 1fr); align-content: start; } .panel .body { overflow: visible; } .panel + .panel { border-left: 0; } }
+/* Full screen chart: only the player and the tools stay */
+body.full { --r: 16px; } body.full #details { display: none; } body.full #controls { bottom: 16px; }
+/* Phone: one column that scrolls */
+@media (max-width: 850px) { body:not(.full) { height: auto; overflow: auto; display: flex; flex-direction: column; } #tools { order: 1; } #details { order: 2; } #side { order: 3; } #controls { order: 4; } body:not(.full) :is(#side, #tools, #stage, #details) { position: static; width: auto; height: auto; box-shadow: none; border-width: 0 0 2px; border-radius: 0; }
+  body:not(.full) #side { display: block; } body:not(.full) #show, #toggle { display: none; } #side header { padding-left: 10px; } #steps { display: none; } #guide { flex-flow: row wrap; } #guide h2 { width: 100%; }
+  body:not(.full) #tools { flex-direction: row; justify-content: center; } body:not(.full) #tools hr { width: 0; height: 26px; margin: auto 4px; border-left: 2px solid var(--line); }
+  body:not(.full) #stage { position: relative; height: 340px; touch-action: pan-y; }
+  #head { flex-wrap: wrap; padding: 12px 16px; } #head h2 { flex: 1 0 100%; } #upnext { max-width: 100%; } #panels, #panels.final { grid-template-columns: minmax(0, 1fr); } .panel .body { overflow: visible; } .panel + .panel { border-left: 0; }
+  #now { flex-wrap: wrap; gap: 0; } #where { flex: 1 0 100%; }
+  #controls { left: 8px; right: 8px; } body:not(.full) #controls { position: sticky; bottom: 8px; margin: 8px; } }
+</style>
+<script>__THEME__</script>
+</head>
+<body>
+<main id="stage" aria-label="Flow chart. Drag to move, scroll to zoom."><div id="world"></div></main>
+<aside id="side" class="float">
+  <header><h1><button class="folder" id="name" title="About this repo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 3h7a2 2 0 0 1 2 2v1M3 18l3-8h16l-3 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span></span></button></h1></header>
+  <a id="home" href="/" hidden>&lsaquo; All repos</a>
+  <nav aria-label="Flows"><ul id="flows"></ul></nav>
+  <div id="guide" role="group" aria-label="Color guide"></div>
+</aside>
+<div class="float" id="show"><span></span></div>
+<button class="ib" id="toggle" aria-controls="side" aria-expanded="true" aria-label="Flows bar" title="Show or hide the flows bar (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button>
+<div id="tools" class="float" role="group" aria-label="View">
+  <button class="ib" id="full" aria-pressed="false" aria-label="Full screen chart" title="Full screen chart (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="ib" id="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><path d="M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/></svg></button><hr>
+  <button class="ib" id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="ib" id="out" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  <button class="ib" id="fit" aria-label="Fit chart to screen" title="Fit chart to screen (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+</div>
+<div id="controls" class="float" role="group" aria-label="Player">
+  <button class="ib" id="prev" aria-label="Back" title="Back: output, process, input (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6v12"/></svg></button>
+  <button class="ib" id="play" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+  <button class="ib" id="next" aria-label="Next" title="Next: input, process, output (Right arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12"/></svg></button>
+  <div id="track"><div id="now"><span id="where"></span><span id="time"></span></div><div id="bar"><input id="scrub" type="range" min="0" step="any" aria-label="Position in the flow"></div></div>
+  <button class="ib" id="speed" title="Playback speed">1x</button>
+</div>
+<section id="details" class="float" aria-label="Step details"><div id="head"></div><div id="panels"></div></section>
+<dialog id="info"></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent), $ = id => document.getElementById(id);
+const byId = Object.fromEntries(D.nodes.map(n => [n.id, n]));
+// Color guide: name and icon of each kind of part. The color is the CSS variable with the same name.
+const KIND = { person: ['Person', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.500-6 8-6s8 2 8 6'], trigger: ['Schedule or event', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 3'],
+  endpoint: ['Endpoint or command', 'M3 12h11M10 8l4 4-4 4M14 4h6v16h-6'], code: ['Code in this repo', 'M8 7l-5 5 5 5M16 7l5 5-5 5'],
+  model: ['AI model', 'M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z'], storage: ['Stored data', 'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0'],
+  external: ['Outside service', 'M7 18a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1A3.500 3.500 0 0 1 17 18z'] };
+const PHASES = ['sent', 'process', 'result'], PHASE = ['Input', 'Process', 'Output'], W = 236, H = 88, COL = 356, ROW = 122, PAD = 28, TIP = 14;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// All text from the model goes in as text, never as HTML.
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+
+const SVG = 'http://www.w3.org/2000/svg';
+function icon(kind) { const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', KIND[kind][1]); s.append(p); const e = el('span', { className: 'icon' }, s); e.style.setProperty('--k', `var(--${kind})`); return e; }
+const num = (k, s) => el('span', { className: 'num' + (s.changes ? ' changes' : ''), textContent: k + 1 });
+
+let speed = 1, starts = [0], only = '', flow, fi = 0, pos = 0, playing = false, last = 0, view, drawn = '';
+const total = () => flow.steps.length * 3 + 1;   // 3 phases per step, then the final result
+
+/* Columns = distance from the start. An edge that crosses a column gets its own empty slot there, so it never runs behind a node. */
+function layout(steps) {
+  const rank = { [steps[0].from]: 0 }, edges = new Map();
+  for (let again = true; again;) { again = false;
+    for (const s of steps) if (s.from in rank && !(rank[s.to] <= rank[s.from] + 1)) { rank[s.to] = rank[s.from] + 1; again = true; } }
+  for (const s of steps) { const [a, b] = rank[s.from] <= rank[s.to] ? [s.from, s.to] : [s.to, s.from];
+    if (!edges.has(a + '\n' + b) && !edges.has(b + '\n' + a)) edges.set(a + '\n' + b, { a, b, via: [a] });
+    const e = edges.get(a + '\n' + b) || edges.get(b + '\n' + a); e[s.from === e.a ? 'fwd' : 'back'] = true; }
+  const cols = [];
+  for (const id in rank) (cols[rank[id]] ??= []).push(id);
+  const links = {}, link = (x, y) => { (links[x] ??= []).push(y); (links[y] ??= []).push(x); };
+  let dummy = 0;
+  for (const e of edges.values()) {
+    for (let r = rank[e.a] + 1; r < rank[e.b]; r++) { const d = '\0' + dummy++; cols[r].push(d); e.via.push(d); }
+    e.via.push(e.b); for (let i = 1; i < e.via.length; i++) link(e.via[i - 1], e.via[i]);
+  }
+  const row = {}, place = () => cols.forEach(c => c.forEach((id, i) => row[id] = i - (c.length - 1) / 2));
+  place();
+  for (let i = 0; i < 8; i++) { const mean = id => { const l = links[id]; return l ? l.reduce((t, x) => t + row[x], 0) / l.length : 0; };
+    (i % 2 ? [...cols].reverse() : cols).forEach(c => { const m = new Map(c.map(id => [id, mean(id)])); c.sort((x, y) => m.get(x) - m.get(y));
+      c.forEach((id, k) => row[id] = k - (c.length - 1) / 2); }); }
+  const tall = Math.max(...cols.map(c => c.length)), at = {};
+  cols.forEach((c, x) => c.forEach(id => at[id] = { x: PAD + W / 2 + x * COL, y: PAD + H / 2 + (row[id] + (tall - 1) / 2) * ROW }));
+  for (const e of edges.values()) {
+    const p = e.via.map(id => at[id]), A = p[0], B = p.at(-1), g0 = e.back ? TIP : 0, g1 = e.fwd ? TIP : 0;   // room for the arrowheads
+    if (A.x === B.x) { // same column: straight if neighbours, else around the right side
+      const down = Math.sign(B.y - A.y);
+      e.d = Math.abs(B.y - A.y) <= ROW + 1 ? `M${A.x},${A.y + down * (H / 2 + g0)}L${B.x},${B.y - down * (H / 2 + g1)}`
+        : `M${A.x + W / 2 + g0},${A.y}C${A.x + W / 2 + 80},${A.y} ${B.x + W / 2 + 80},${B.y} ${B.x + W / 2 + g1},${B.y}`;
+      continue;
+    }
+    e.d = `M${A.x + W / 2 + g0},${A.y}`; let x = A.x + W / 2 + g0, y = A.y;
+    p.slice(1).forEach((q, i) => { const to = q.x - W / 2 - (q === B ? g1 : 0), m = (x + to) / 2;
+      e.d += `C${m},${y} ${m},${q.y} ${to},${q.y}`; x = to; y = q.y;
+      if (i < p.length - 2) { x = q.x + W / 2; e.d += `L${x},${y}`; } });
+  }
+  return { rank, edges, at, w: PAD * 2 + W + (cols.length - 1) * COL, h: PAD * 2 + H + (tall - 1) * ROW };
+}
+
+function openFlow(i) {
+  fi = i; flow = D.flows[i]; drawn = only = '';
+  $('show').firstChild.textContent = flow.name;
+  $('steps')?.remove(); const steps = el('ol', { id: 'steps' });
+  [...$('flows').children].forEach((li, k) => { li.firstChild.setAttribute('aria-expanded', k === i); li.querySelector('path').setAttribute('d', FOLDER[+(k === i)]); if (k === i) li.append(steps); });
+  steps.replaceChildren(...flow.steps.map((s, k) => el('li', {}, el('button', { onclick: () => go(k * 3) }, el('b', { textContent: k + 1 }), el('span', { textContent: s.title })))),
+    el('li', {}, el('button', { onclick: () => go(flow.steps.length * 3) }, el('b', { textContent: '★' }), el('span', { textContent: 'Final result' }))));
+  $('scrub').max = total();
+  $('bar').replaceChildren($('scrub'), ...flow.steps.map((s, k) => { const i = el('i'); i.style.left = `calc(8px + (100% - 16px) * ${(k + 1) * 3 / total()})`; return i; }));
+  starts = [0]; for (let k = 0; k < total(); k++) starts.push(starts[k] + duration(k));
+  view = layout(flow.steps);
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.innerHTML = '<defs>' + ['tip', 'tip-done', 'tip-live'].map(m => `<marker id="${m}" viewBox="0 0 14 18" refX="1" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L13 9L0 18z"/></marker>`).join('') + '</defs>';
+  svg.setAttribute('width', view.w); svg.setAttribute('height', view.h);
+  for (const e of view.edges.values()) { e.path = document.createElementNS(SVG, 'path'); e.path.setAttribute('d', e.d); svg.append(e.path); }
+  view.chevs = [0, 1, 2, 3].map(() => { const c = document.createElementNS(SVG, 'path'); c.setAttribute('d', 'M-4 -6L4 0L-4 6'); c.setAttribute('class', 'chev'); svg.append(c); return c; });
+  view.nodes = {}; view.nums = [];
+  $('world').replaceChildren(svg);   // paths must be on the page before they can be measured
+  const nums = [...view.edges.values()].map(e => { const p = e.path.getPointAtLength(e.path.getTotalLength() / 2), box = el('div', { className: 'nums' });
+    box.style.left = p.x + 'px'; box.style.top = p.y + 'px';
+    if (view.at[e.a].x !== view.at[e.b].x) box.style.maxWidth = COL - W - 30 + 'px'; else { box.style.translate = '14px -50%'; box.style.top = (view.at[e.a].y + view.at[e.b].y) / 2 + 'px'; }   // beside a vertical line, so its arrowhead shows
+    flow.steps.forEach((s, k) => { if (s.from === e.a && s.to === e.b || s.from === e.b && s.to === e.a) box.append(view.nums[k] = num(k, s)); }); return box; });
+  $('world').append(...nums, ...Object.keys(view.rank).map(id => { const n = byId[id];
+    const b = view.nodes[id] = el('button', { onclick: () => showNode(n) }, icon(n.kind), el('span', {}, n.label,
+      el('small', n.detail ? { className: 'addr', textContent: n.detail, title: n.detail } : { textContent: KIND[n.kind][0] })));
+    b.style.setProperty('--k', `var(--${n.kind})`);
+    b.style.left = view.at[id].x - W / 2 + 'px'; b.style.top = view.at[id].y - H / 2 + 'px'; return b; }),
+    el('div', { id: 'packet', className: 'tag' }), el('div', { id: 'chip', className: 'tag' }));
+  guide(); fit();
+}
+/* Click a color to see only that kind of part. */
+function guide() {
+  const count = {}; for (const id in view.nodes) count[byId[id].kind] = (count[byId[id].kind] || 0) + 1;
+  const keys = Object.keys(KIND).filter(k => count[k]).map(k => { const b = el('button', { onclick: () => { only = only === k ? '' : k; draw();
+      [...$('guide').querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b && !!only)); } }, icon(k), `${KIND[k][0]} (${count[k]})`);
+    b.setAttribute('aria-pressed', 'false'); b.style.setProperty('--k', `var(--${k})`); return b; });
+  $('guide').replaceChildren(el('h2', { textContent: 'Color guide' }), ...keys, el('span', { className: 'key' }, num(0, {}), 'Step order'),
+    ...(flow.steps.some(s => s.changes) ? [el('span', { className: 'key' }, num(0, { changes: true }), 'Step that changes or sends data')] : []));
+}
+
+/* Camera: where the chart is and how big. moved = the reader dragged or zoomed, so do not refit on our own. */
+const cam = { x: 0, y: 0, k: 1 }, phone = matchMedia('(max-width: 850px)'); let moved = false;
+function place(glide) { $('world').classList.toggle('glide', !!glide); $('world').style.width = view.w + 'px'; $('world').style.height = view.h + 'px'; $('world').style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
+  const st = $('stage').style, g = 26 * cam.k; st.setProperty('--gs', g + 'px'); st.setProperty('--gx', cam.x % g + 'px'); st.setProperty('--gy', cam.y % g + 'px'); }
+/* The part of the stage that no floating panel covers */
+function free() {
+  const st = $('stage').getBoundingClientRect(), full = document.body.classList.contains('full');
+  if (phone.matches && !full) return { l: 0, t: 0, r: st.width, b: st.height };
+  return { l: document.body.classList.contains('noside') ? 12 : $('side').offsetLeft + $('side').offsetWidth, t: 8, r: $('tools').getBoundingClientRect().left, b: $('controls').getBoundingClientRect().top };
+}
+function fit(glide) {
+  const a = free(), w = a.r - a.l, h = a.b - a.t; moved = false;
+  cam.k = Math.max(phone.matches ? .62 : .4, Math.min(1.3, w / view.w, h / view.h)); cam.x = a.l + (w - view.w * cam.k) / 2; cam.y = a.t + (h - view.h * cam.k) / 2; place(glide);
+}
+/* Bring the current step into view if part of it is outside */
+function follow() {
+  const s = flow.steps[at()]; if (!s || drag) return;
+  const a = free(), p = [view.at[s.from], view.at[s.to]], x = p.map(q => q.x), y = p.map(q => q.y), k = cam.k;
+  const l = Math.min(...x) - W / 2, r = Math.max(...x) + W / 2, t = Math.min(...y) - H / 2, b = Math.max(...y) + H / 2;
+  const X = l * k + cam.x < a.l || r * k + cam.x > a.r, Y = t * k + cam.y < a.t || b * k + cam.y > a.b;
+  if (X) cam.x = (a.l + a.r) / 2 - (l + r) / 2 * k; if (Y) cam.y = (a.t + a.b) / 2 - (t + b) / 2 * k; if (X || Y) place(true);
+}
+function zoom(f, x, y, glide) { const k = Math.min(3, Math.max(.25, cam.k * f)); cam.x = x - (x - cam.x) * k / cam.k; cam.y = y - (y - cam.y) * k / cam.k; cam.k = k; moved = true; place(glide); }
+function zoomMid(f) { const a = free(); zoom(f, (a.l + a.r) / 2, (a.t + a.b) / 2, true); }
+const fingers = new Map(); let drag = false, travel = 0;
+{ const st = $('stage'), xy = e => { const r = st.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  st.addEventListener('wheel', e => { e.preventDefault(); const p = xy(e); zoom(Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? .01 : .002)), p.x, p.y); }, { passive: false });
+  st.addEventListener('pointerdown', e => { if (e.button) return; if (!fingers.size) travel = 0; fingers.set(e.pointerId, xy(e)); });
+  st.addEventListener('pointermove', e => { const old = fingers.get(e.pointerId); if (!old) return; const p = xy(e), other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+    travel += Math.hypot(p.x - old.x, p.y - old.y); fingers.set(e.pointerId, p); if (travel < 5) return;   // a small shake is still a click
+    if (!drag) { drag = true; st.classList.add('drag'); st.setPointerCapture(e.pointerId); }
+    if (other) zoom(Math.hypot(p.x - other.x, p.y - other.y) / Math.max(1, Math.hypot(old.x - other.x, old.y - other.y)), other.x, other.y);
+    else { cam.x += p.x - old.x; cam.y += p.y - old.y; moved = true; place(); } });
+  const end = e => { fingers.delete(e.pointerId); if (!fingers.size) { drag = false; st.classList.remove('drag'); } };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  addEventListener('blur', () => { fingers.clear(); drag = false; st.classList.remove('drag'); });
+  st.addEventListener('click', e => { if (travel >= 5) { e.stopPropagation(); e.preventDefault(); travel = 0; } }, true); }
+
+function sidebar(show) { document.body.classList.toggle('noside', !show); $('toggle').setAttribute('aria-expanded', show); fit(true); follow(); }
+let before = true;   // was the left panel open before full screen?
+function full(on) {
+  if (on === document.body.classList.contains('full')) return;
+  if (on) before = !document.body.classList.contains('noside');
+  document.body.classList.toggle('full', on); $('full').setAttribute('aria-pressed', on); sidebar(on ? false : before);
+}
+
+function source(file, line) {
+  const text = file + (line ? ':' + line : '');
+  if (!D.repo.link) return el('span', { textContent: text });
+  const path = file.split('/').map(encodeURIComponent).join('/');
+  return el('a', { textContent: text, target: '_blank', rel: 'noopener', href: D.repo.link.replace('{file}', () => path).replace('{line}', line || 1) });
+}
+function panel(phase, part, head, title, ...kids) {
+  const p = el('div', { className: 'panel' }, el('h3', { className: 'phase', textContent: phase }), el('div', { className: 'body' }, el('h3', {}, ...[head].flat()), el('h4', { textContent: title }), ...kids));
+  p.style.setProperty('--k', `var(--${byId[part].kind})`); return p;
+}
+/* Step name, and a button that says what comes next. It fills up while the output is shown. */
+function drawHead(si) {
+  const s = flow.steps[si], after = flow.steps[si + 1], more = D.flows[fi + 1], next = el('button', { id: 'upnext' });
+  if (s) { next.textContent = after ? `Up next: ${after.title} →` : 'Up next: final result →'; next.onclick = () => { const on = playing; go(si * 3 + 3); if (on) play(); }; }
+  else if (more) { next.textContent = `Next flow: ${more.name} →`; next.onclick = () => { openFlow(fi + 1); go(0); play(); }; }
+  else { next.textContent = 'Watch again'; next.onclick = () => { go(0); play(); }; }
+  $('head').replaceChildren(el('h2', {}, el('span', { className: 'num', textContent: s ? si + 1 : '★' }), s ? s.title : `Final result: ${flow.name}`), next);
+}
+const who = (verb, id) => [`${verb} ${byId[id].label} `, ...(byId[id].detail ? [el('code', { textContent: byId[id].detail })] : [])];
+const example = d => [el('p', { className: 'cap', textContent: 'Example values' }), el('pre', { textContent: d.example })];
+function showNode(n) {
+  pause();
+  $('info').replaceChildren(el('h2', { textContent: n.label }), el('p', { className: 'cap', textContent: KIND[n.kind][0] }), el('p', { textContent: n.description }),
+    ...(n.detail ? [el('pre', { textContent: n.detail })] : []),
+    ...(n.file ? [el('p', { className: 'cap' }, source(n.file))] : []), el('form', { method: 'dialog' }, el('button', { className: 'btn', textContent: 'Close' })));
+  $('info').showModal();
+}
+function drawPanels(si) {
+  const s = flow.steps[si]; $('panels').classList.toggle('final', !s);
+  if (!s) return $('panels').replaceChildren(
+    panel('Input', flow.steps[0].from, 'What started it', flow.trigger, ...example(flow.steps[0].sent)), panel('Output', flow.steps.at(-1).to, `What came out: ${flow.final.label}`, flow.outcome, ...example(flow.final)));
+  const code = [];
+  if (s.verified) { const pre = el('pre', { className: 'code', tabIndex: 0 });
+    s.snippet.lines.forEach((l, i) => { const n = s.snippet.start + i, t = `${String(n).padStart(4)}  ${l}\n`; pre.append(n === s.line ? el('mark', { textContent: t }) : t); });
+    code.push(el('p', { className: 'cap' }, 'Code: ', source(s.file, s.line)), pre);
+  } else code.push(el('p', { className: 'cap warn', textContent: 'Not confirmed: the cited code line was not found in the repo.' }));
+  $('panels').replaceChildren(panel('Input', s.from, who('Sent by', s.from), s.sent.label, ...example(s.sent)),
+    panel('Process', s.to, who('Processed by', s.to), 'What it does', ...(s.changes ? [el('p', { className: 'effect', textContent: 'Changes or sends data' })] : []), el('p', { textContent: s.process }), ...code),
+    panel('Output', s.to, who('Made by', s.to), s.result.label, ...example(s.result)));
+}
+
+/* The whole picture depends only on pos, so play, scrub and step all use this one function. */
+function draw() {
+  const i = Math.min(Math.floor(pos), total() - 1), t = Math.min(1, pos - i), si = Math.floor(i / 3), ph = i % 3, s = flow.steps[si];
+  if (drawn !== fi + ':' + si) {
+    drawn = fi + ':' + si; drawPanels(si); drawHead(si);
+    [...$('steps').querySelectorAll('button')].forEach((b, k) => k === si ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+    [...$('steps').children].forEach((l, k) => l.className = k < si ? 'done' : ''); view.nums.forEach((b, k) => b.classList.toggle('now', k === si));
+    $('steps').children[si].scrollIntoView({ block: 'nearest' });
+    follow();
+  }
+  const past = flow.steps.slice(0, si), reached = new Set([...past, ...(s ? [s] : [])].flatMap(x => [x.from, x.to]));
+  for (const id in view.nodes) { let c = 'node' + (s && !reached.has(id) ? ' later' : '') + (only && byId[id].kind !== only ? ' off' : '');
+    if (s && ph === 0 && id === s.from) c += ' now'; if (s && ph && id === s.to) c += ' now ' + PHASES[ph];
+    view.nodes[id].className = c; }
+  for (const e of view.edges.values()) { const on = x => x && (x.from === e.a && x.to === e.b || x.from === e.b && x.to === e.a);
+    e.path.setAttribute('class', (on(s) ? 'edge live' : past.some(on) ? 'edge done' : 'edge') + (e.fwd ? ' fwd' : '') + (e.back ? ' back' : '')); if (on(s)) view.live = e; }
+  const sign = s && s.from === view.live.a ? 1 : -1, len = s && view.live.path.getTotalLength();
+  const along = f => { const L = len * (sign > 0 ? f : 1 - f), p = view.live.path.getPointAtLength(L), a = view.live.path.getPointAtLength(L - 1), b = view.live.path.getPointAtLength(L + 1); return { x: p.x, y: p.y, dx: (b.x - a.x) * sign, dy: (b.y - a.y) * sign }; };
+  view.chevs.forEach(c => c.style.display = s ? '' : 'none'); view.along = s && along; arrows(performance.now());
+  view.nums.forEach((b, k) => b.classList.toggle('next', k === si + 1 && ph === 2));
+  $('upnext').classList.toggle('soon', !s || ph === 2); $('upnext').style.setProperty('--n', !s ? 1 : ph === 2 ? t : 0);
+  $('packet').hidden = !s || ph !== 0; $('chip').hidden = !s || ph !== 2;
+  if (s && ph === 0) { const go = still ? .5 : Math.min(1, t * 1.15), ease = go * go * (3 - 2 * go);
+    const p = along(ease), side = view.at[s.from].x !== view.at[s.to].x;
+    $('packet').textContent = side && p.dx < 0 ? '← ' + s.sent.label : s.sent.label + (side ? ' →' : p.dy > 0 ? ' ↓' : ' ↑'); p.y -= side ? 32 : 0;   /* above the line, so the arrows stay visible */ $('packet').style.left = p.x + 'px'; $('packet').style.top = p.y + 'px'; }
+  if (s && ph === 1) view.nodes[s.to].style.setProperty('--t', still ? .5 : (t * 3) % 1);
+  if (!$('chip').hidden) { const p = view.at[s.to]; $('chip').textContent = s.result.label;
+    $('chip').style.left = p.x + 'px'; $('chip').style.top = p.y + H / 2 + 20 + 'px'; }
+  if (s) [...$('panels').children].forEach((p, k) => { p.classList.toggle('wait', k > ph); p.classList.toggle('now', k === ph); });
+  $('scrub').value = pos; $('scrub').style.setProperty('--p', pos / total()); $('where').textContent = s ? `Step ${si + 1} of ${flow.steps.length}, ${PHASE[ph]}: ${s.title}` : 'Final result';
+  $('time').textContent = `${clock(starts[i] + duration(i) * t)} / ${clock(starts.at(-1))}`;
+  $('scrub').setAttribute('aria-valuetext', $('where').textContent);
+}
+/* Small arrows on the line in use. They have their own clock, so they keep moving while a part works and while paused. */
+function arrows(now) { if (view.along) view.chevs.forEach((c, k) => { const p = view.along((k + (still ? .5 : now / 700 % 1)) / view.chevs.length); c.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(p.dy, p.dx) * 180 / Math.PI})`); }); }
+if (!still) requestAnimationFrame(function run(now) { if (view) arrows(now); requestAnimationFrame(run); });
+const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+/* Time to read each phase: grows with the text on screen. */
+function duration(i) { const s = flow.steps[Math.floor(i / 3)]; if (!s) return 1000;
+  const n = [s.sent.label + s.sent.example, s.process, s.result.label + s.result.example][i % 3].length; return Math.min(7500, 1800 + n * 24); }
+function tick(now) {
+  if (!playing) return;
+  pos += Math.max(0, Math.min(100, now - last)) * speed / duration(Math.floor(pos)); last = now;
+  if (pos >= total()) { pos = total(); pause(); }
+  draw(); requestAnimationFrame(tick);
+}
+function pause() { playing = false; playIcon(pos >= total() ? 'Replay' : 'Play'); }
+function play() { if (pos >= total()) pos = 0; playing = true; last = performance.now(); playIcon('Pause'); requestAnimationFrame(tick); }
+function playIcon(name) { $('play').setAttribute('aria-label', name); $('play').querySelector('path').setAttribute('d', { Play: 'M8 5v14l11-7z', Pause: 'M7 5h3v14H7zM14 5h3v14h-3z', Replay: 'M12 5V1L6 6l6 5V7a5.500 5.500 0 1 1-5.500 5.500H4A8 8 0 1 0 12 5z' }[name]); }
+function go(p) { pos = Math.max(0, Math.min(total(), p)); pause(); draw(); history.replaceState(null, '', `#flow=${fi}&pos=${pos.toFixed(2)}`); }
+const at = () => Math.floor(Math.min(pos, total() - 1) / 3);
+/* Back and Next walk one phase at a time: input, process, output, then the next step. Half way in, so the moving label is in view. */
+function jump(d) { const i = Math.min(total() - 1, Math.max(0, Math.min(Math.floor(pos), total() - 1) + d)); go(i === total() - 1 ? i : i + .5); }
+
+document.title = D.repo.name + ' explained'; $('name').lastChild.textContent = D.repo.name;
+$('name').onclick = () => { pause(); $('info').replaceChildren(el('h2', { textContent: D.repo.name }), el('p', { textContent: D.summary }),
+  el('p', { className: 'cap', textContent: `Read from commit ${D.repo.commit}${D.repo.branch ? ' on ' + D.repo.branch : ''}` }), el('form', { method: 'dialog' }, el('button', { className: 'btn', textContent: 'Close' }))); $('info').showModal(); };
+$('home').hidden = !D.home;
+const FOLDER = ['M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M3 18V6a2 2 0 0 1 2-2h4l2 3h7a2 2 0 0 1 2 2v1M3 18l3-8h16l-3 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'];   // closed, open
+$('flows').append(...D.flows.map((f, i) => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.append(document.createElementNS(SVG, 'path'));
+  return el('li', {}, el('button', { className: 'folder', title: f.trigger, onclick: () => { openFlow(i); go(0); play(); } }, s, el('span', { textContent: f.name }), el('small', { textContent: f.steps.length + ' steps' }))); }));
+$('toggle').onclick = () => sidebar(document.body.classList.contains('noside'));
+const SPEEDS = [1, 1.5, 2, .5]; $('speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('speed').textContent = speed + 'x'; $('speed').setAttribute('aria-label', `Playback speed ${speed}x`); };
+$('in').onclick = () => zoomMid(1.25); $('out').onclick = () => zoomMid(.8); $('fit').onclick = () => fit(true);
+$('full').onclick = () => { const on = !document.body.classList.contains('full'); if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); full(on); };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+$('prev').onclick = () => jump(-1); $('next').onclick = () => jump(1); $('play').onclick = () => playing ? (pause(), draw()) : play();
+$('scrub').oninput = e => go(+e.target.value); new ResizeObserver(() => { if (!moved) fit(); follow(); }).observe($('stage'));
+addEventListener('keydown', e => { if ($('info').open || /^(BUTTON|INPUT|SELECT|A)$/.test(e.target.tagName) && e.key === ' ' || /^(INPUT|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === ' ') { e.preventDefault(); $('play').click(); } else if (e.key === 'ArrowRight') jump(1); else if (e.key === 'ArrowLeft') jump(-1);
+  else if (e.key === '+' || e.key === '=') zoomMid(1.25); else if (e.key === '-') zoomMid(.8); else if (e.key === '0') fit(true); else if (e.key === 'f') $('full').click(); else if (e.key === 'b') $('toggle').click();
+  else if (e.key === 'Escape' && !document.fullscreenElement) full(false); });
+const h = new URLSearchParams(location.hash.slice(1));
+openFlow(D.flows[+h.get('flow')] ? +h.get('flow') : 0);
+if (h.has('pos')) go(+h.get('pos') || 0); else { draw(); if (!still) play(); }
+</script>
+</body>
+</html>

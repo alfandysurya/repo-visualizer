@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Repo Visualizer">
+  <rect width="192" height="192" rx="44" fill="#58cc02"/>
+  <g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 96h20c18 0 14-40 32-40M90 96c18 0 14 40 32 40"/>
+  </g>
+  <g fill="#fff">
+    <rect x="28" y="74" width="44" height="44" rx="13"/>
+    <path d="M118 38l26 18-26 18zM118 118l26 18-26 18z" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+</svg>
