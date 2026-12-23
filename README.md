@@ -6,9 +6,9 @@
 Bitbucket and GitHub links · local folders · works offline once made</p>
 
 <p align="center">
-  <a href="docs/demo.mp4"><img src="docs/demo.gif" alt="Demo: data moves step by step through the parts of an app, then the input, process and output of a step, and the code behind it" width="820"></a>
+  <img src="docs/demo.gif" alt="Demo: data moves step by step through the parts of an app, then the input, process and output of a step, and the code behind it" width="820">
 </p>
-<p align="center"><a href="docs/demo.mp4"><b>Watch the full demo</b></a> (50 seconds, no sound)</p>
+<p align="center"><a href="docs/demo.mp4?raw=true"><b>Download the full demo video</b></a> (50 seconds, 2.5 MB, no sound)</p>
 
 <p align="center">
   <img src="docs/dark.png" alt="Dark mode, with the flows on the left, the chart in the middle and the step details below" width="405">
