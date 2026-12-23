@@ -6,14 +6,15 @@
 Bitbucket and GitHub links · local folders · works offline once made</p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Demo: data moves step by step through the parts of an app, with the input, process and output of each step below" width="820">
+  <a href="docs/demo.mp4"><img src="docs/demo.gif" alt="Demo: data moves step by step through the parts of an app, then the input, process and output of a step, and the code behind it" width="820"></a>
 </p>
+<p align="center"><a href="docs/demo.mp4"><b>Watch the full demo</b></a> (50 seconds, no sound)</p>
 
 <p align="center">
   <img src="docs/dark.png" alt="Dark mode, with the flows on the left, the chart in the middle and the step details below" width="405">
   <img src="docs/home.png" alt="Web page where you paste a Bitbucket or GitHub link" width="405">
 </p>
-<p align="center"><sub>The demo explains this repo itself.</sub></p>
+<p align="center"><sub>The demo shows a saved example page for <a href="https://github.com/alfandysurya/nihongo-dojo">nihongo-dojo</a>, a Japanese study app. The wait for Claude is cut.</sub></p>
 
 ## Features
 
@@ -25,8 +26,9 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 
 **Explore**
 - Play, pause, change speed, or walk through one part at a time.
-- Drag, zoom and full screen. Light and dark mode.
-- Every step links to the line of code that does it.
+- Open an input, process or output in a large view, with the player still at hand.
+- Read the code behind a step in editor-style colors, with a link to the exact line.
+- Drag, zoom and full screen. Light and dark mode. Works on phones too.
 
 **Stay honest**
 - Quoted code is checked against the repo. A flow that the code does not support is dropped.
@@ -62,7 +64,7 @@ python3 serve.py
 ```
 
 Your browser opens. Paste a Bitbucket or GitHub link. A new page takes about 1 to 3 minutes and uses your Claude account.
-The same commit again reuses the saved page.
+The same commit with the same focus reuses the saved page.
 
 `--claude <command>` picks the Claude command, and so the login. The default is `claude2` if you have it, otherwise `claude`.
 
@@ -92,7 +94,7 @@ python3 test_explain.py
 ## Website
 
 `site/` holds the landing page and its examples. `python3 site/build.py` builds it into `site/dist`, without a Claude call.
-To publish it: turn on GitHub Pages with "GitHub Actions" as the source, then run the "Publish website" workflow.
+It is not published yet. To publish it: turn on GitHub Pages with "GitHub Actions" as the source, then run the "Publish website" workflow.
 The example pages are public, so add only repos whose code you may publish.
 
 ## More projects
