@@ -7,7 +7,7 @@
   --text: light-dark(#0a0a0a, #f5f5f5); --text-soft: light-dark(#444, #c8c8ce); --text-muted: light-dark(#666, #a6a6ad);
   --action: light-dark(#0a0a0a, #f5f5f5); --action-hover: light-dark(#2c2c2c, #d9d9dc); --on-action: light-dark(#fff, #0f0f10); --focus: var(--action);
   --accent: #9be15d; --accent-deep: light-dark(#1f9d55, #4cc27d); --accent-soft: light-dark(#e3f6d3, #23391b); --on-accent: #1b2a33; --success: light-dark(#177a41, #8fdb6a);
-  --danger: light-dark(#b3261e, #ff9a90); --danger-soft: light-dark(#ffe3e0, #46211f); --stripe: light-dark(#d4d4d4, #47474b);
+  --danger: light-dark(#b3261e, #ff9a90); --danger-soft: light-dark(#ffe3e0, #46211f); --warning: light-dark(#9a4a10, #ffb27c); --warning-soft: light-dark(#fff3ea, #3a2718); --info: light-dark(#1d5aa8, #9cc5ff); --info-soft: light-dark(#e6f0fd, #1b2d45); --stripe: light-dark(#d4d4d4, #47474b);
   /* Progress strip: thin lines for what is left, a warm-to-green fill for what is done */
   --hatch: repeating-linear-gradient(90deg, var(--stripe) 0 1px, transparent 1px 7px);
   --meter: linear-gradient(90deg, light-dark(#ffd6bd, #b8744d), light-dark(#ffeeb0, #b89a3f) 55%, light-dark(#cdf0a8, #6fa648));
@@ -28,6 +28,9 @@ button, select { font: inherit; letter-spacing: inherit; color: inherit; cursor:
 .btn, .ib { transition: background var(--time-1), color var(--time-1), transform var(--time-2) var(--ease-spring); } .btn:active, .ib:active { transform: scale(.96); }
 .btn { min-height: 44px; padding: 0 18px; background: var(--surface-2); border: 0; border-radius: 14px; font-weight: 600; } .btn:hover { background: var(--surface-3); }
 .btn.go { background: var(--action); color: var(--on-action); } .btn.go:hover { background: var(--action-hover); } .btn:disabled { background: var(--surface-3); color: var(--text-muted); cursor: not-allowed; }
+/* Size of a risk: a soft tone, always next to a word or a number */
+.high { --k: var(--danger); --ks: var(--danger-soft); } .medium { --k: var(--warning); --ks: var(--warning-soft); } .low { --k: var(--info); --ks: var(--info-soft); } .ok { --k: var(--success); --ks: var(--accent-soft); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 99px; background: var(--ks, var(--surface-3)); color: var(--k, var(--text-soft)); font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; } .badge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* Dark mode switch. No saved choice = light. */
 :root[data-theme=dark] { color-scheme: dark; }
 /* Icon button */

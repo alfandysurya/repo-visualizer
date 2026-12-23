@@ -10,7 +10,7 @@ __STYLE__
 #top { display: flex; justify-content: flex-end; } #wrap h1 { font-size: 36px; letter-spacing: -.04em; margin: 40px 4px 6px; } .lead { color: var(--text-muted); max-width: 60ch; margin: 0 4px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow-sm); }
 form { margin: 24px 0 0; padding: 20px; display: grid; grid-template-columns: 1fr auto; gap: 12px; } label { grid-column: 1 / -1; font-weight: 500; font-size: 14px; margin-bottom: -6px; }
-input { min-width: 0; min-height: 50px; padding: 8px 16px; font: inherit; font-size: 16px; color: inherit; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; } input::placeholder { color: var(--text-muted); opacity: 1; } #focus { grid-column: 1 / -1; }
+input { min-width: 0; min-height: 50px; padding: 8px 16px; font: inherit; font-size: 16px; color: inherit; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; } input::placeholder { color: var(--text-muted); opacity: 1; } input:not([type=checkbox]):focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus), 0 0 0 5px color-mix(in srgb, var(--accent) 38%, transparent); } #focus { grid-column: 1 / -1; }
 #status { margin-top: 16px; padding: 20px; } #status ol { margin: 10px 0 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
 #status ol li:last-child { color: var(--text); font-weight: 500; } #status.bad { background: var(--danger-soft); border-color: transparent; color: var(--danger); } #msg { font-weight: 600; overflow-wrap: anywhere; }
 #wait { height: 22px; margin-top: 12px; border-radius: 4px; background: var(--meter) 0 / 35% 100% no-repeat, var(--hatch); animation: slide 1.4s ease-in-out infinite alternate; } @keyframes slide { to { background-position: 100% 0, 0 0; } }
@@ -18,7 +18,7 @@ h2 { font-size: 19px; font-weight: 600; letter-spacing: -.02em; margin: 40px 4px
 ul.list a { display: block; padding: 16px 20px; color: inherit; text-decoration: none; } ul.list a:hover { border-color: var(--action); }
 ul.list b { font-weight: 600; } ul.list small { color: var(--text-muted); font-size: 13px; margin-left: 8px; } ul.list p { color: var(--text-muted); font-size: 14px; }
 label.again:not([hidden]) { display: flex; align-items: center; gap: 10px; margin: 0; } .again input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--action); } .more { grid-column: 1 / -1; display: grid; gap: 14px; }
-.n { display: inline-block; margin-left: 6px; padding: 1px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--on-accent); } .high { background: var(--danger-soft); color: var(--danger); } .medium { background: var(--trigger); } .low { background: var(--endpoint); }
+.badge { margin-left: 6px; }
 </style>
 <script>__THEME__</script>
 </head>
@@ -39,7 +39,7 @@ const $ = id => document.getElementById(id), el = (t, p = {}, ...k) => { const e
 const D = JSON.parse($('data').textContent);
 $('list').append(...D.repos.map(r => el('li', {}, el('a', { className: 'card', href: '/r/' + encodeURIComponent(r.id) }, el('b', { textContent: r.id }), el('small', { textContent: `${r.flows} flows, commit ${r.commit}` }), el('p', { textContent: r.summary })))));
 $('reviews').append(...D.reviews.map(r => el('li', {}, el('a', { className: 'card', href: '/v/' + encodeURIComponent(r.id) }, el('b', { textContent: r.name }), el('small', { textContent: `${r.when}, version ${r.version}` }),
-  ...['high', 'medium', 'low'].map(l => [l, r.levels.filter(x => x === l).length]).filter(([, n]) => n).map(([l, n]) => el('span', { className: 'n ' + l, textContent: `${n} ${l}` })), el('p', { textContent: r.title })))));
+  ...['high', 'medium', 'low'].map(l => [l, r.levels.filter(x => x === l).length]).filter(([, n]) => n).map(([l, n]) => el('span', { className: 'badge ' + l, textContent: `${n} ${l}` })), el('p', { textContent: r.title })))));
 if (!D.reviews.length) $('reviews').append(el('li', { className: 'lead', textContent: 'Nothing yet. Paste a pull request link above.' }));
 $('link').oninput = () => { $('focusbox').hidden = $('link').value.includes('/pull-requests/'); $('againbox').hidden = !$('focusbox').hidden; $('folderbox').hidden = true; };
 if (!D.repos.length) $('list').append(el('li', { className: 'lead', textContent: 'Nothing yet. Paste your first link above.' }));
