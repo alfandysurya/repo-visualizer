@@ -25,9 +25,23 @@ Replace `<tool>` with that folder (resolve links first: `realpath` of this file'
 - The Claude login must have the Atlassian connector. `--claude <command>` picks the login.
 - Every review is kept as a new version with its date. The files and `INDEX.md` are in `out/reviews` next to the tool, or in
   `~/repo-visualizer-pages/reviews`. Risk numbers belong to one version, so add `--version` for an older one.
-- `--fix` and `--test` read the saved review. They need no new review and no Claude call. Work in the user's clone, on the
-  branch of the pull request. Ask first when that means switching branches or when there are uncommitted changes.
+- `--fix` and `--test` read the saved review. They need no new review and no Claude call.
 - It never posts to Bitbucket. The page has a message to copy. Do not post it yourself unless the user asks.
+
+## Fix safely
+
+Run `--fix` and follow the prompt it prints. The rules behind it:
+
+1. **Separate folder.** Work in a new git worktree on a new branch. Never edit, switch or clean the user's own folder.
+2. **Know the start.** Run the tests before the first change, and note the start commit.
+3. **One problem, one local commit.** Each commit is a restore point. Run the saved check and the tests of the repo each time.
+4. **Undo with `git revert --no-edit <commit>`.** When the user says "go back to the last point", revert the newest fix commit,
+   run the tests again and say which point the code is at now. Never use a hard reset, a forced push or a delete to go back.
+5. **Show, then ask.** Give the diff, the test results and the restore points. Push only after the user agrees.
+6. **After a push or a merge**, undo with a new revert commit in a pull request. A revert brings back code, not data: say which
+   table rows, messages or outside calls stay.
+
+## Report a review
 
 After a run, tell the user the page path, the high risks first, and for each one if the test proved it:
 

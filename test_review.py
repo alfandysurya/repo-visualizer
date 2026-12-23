@@ -30,9 +30,10 @@ text = message(risk)
 assert "This PR: wrong result" in text and "DuckDB, not in BigQuery" in text and text.count("```") == 4, "code in the comment must not close its own block"
 assert "Please confirm" not in text and "only if the list is empty." in message({**risk, "assumes": "the list is empty."})
 assert "did not show" in message({**risk, "proof": "not_shown"}) and "Proof:" not in message({**risk, "proof": "untested", "cannot_test": "x"})
-pr = {"repo": "r", "source_branch": "b", "url": "https://bitbucket.org/o/r/pull-requests/1", "commit": "c"}
+pr = {"number": 7, "destination_branch": "main", "repo": "r", "source_branch": "b", "url": "https://bitbucket.org/o/r/pull-requests/1", "commit": "c"}
 asked = fix_prompt(pr, {3: {**risk, "assumes": "it rains"}})
 assert "--test --risk 3" in asked and "only if: it rains" in asked and asked.count("```") == 2
+assert "git worktree add -b fix/pr-" in asked and "git revert --no-edit" in asked, "a fix works in its own folder and can be undone"
 assert "--test" not in fix_prompt(pr, {1: {**risk, "proof": "untested"}}), "no command without a test that works"
 assert list(to_fix([{**risk, "new": "no"}, risk, {**risk, "proof": "not_shown"}])) == [2], "fix all keeps the numbers of the page"
 assert "</script><b>" not in page({"version": 1, "saved_at": "2026-01-02T03:04:05+07:00", "pr": pr, "risks": [{**risk, "title": "</script><b>"}]})
