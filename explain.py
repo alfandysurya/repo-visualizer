@@ -3,11 +3,14 @@
 
   serve.py                               web page where you paste a link (start here)
   explain.py <folder | repo link>        read the repo with Claude, write <name>.json and .html, open the page
+  explain.py --no-llm <folder | link>    the same without Claude: a simpler page from the code alone, Python only
   explain.py --render <name>.json        rebuild the page only, no Claude call
 """
 import argparse, base64, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, threading, webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, unquote
+
+import codemap
 
 HERE = Path(__file__).resolve().parent
 # An installed plugin folder is replaced on update, so pages go to the home folder unless this copy already has out/.
@@ -262,33 +265,50 @@ def page_name(name, branch, focus):
     return "-".join(filter(None, (re.sub(r"[^\w.]+", "-", x).strip("-.") for x in (name, branch, focus[:40].lower(), mark)))) or "repo"
 
 
+def has_claude(command):
+    return bool(shutil.which(command))
+
+
+def ask_claude(prompt, src, args, say):
+    """Claude's answer, checked against the code, with one chance to fix what does not match."""
+    data = ask(prompt, src, args, say)
+    broken, unproven = check(data, src)
+    if broken or unproven:
+        problems = "\n".join([p for ps in broken.values() for p in ps] + unproven)
+        say("Fixing steps that did not match the code")
+        for f in data["flows"]:
+            for s in f["steps"]:
+                for k in ("verified", "line", "snippet"):
+                    s.pop(k, None)
+        data = ask(f"{prompt}\n\nYour earlier answer:\n{json.dumps(data)}\n\nA check against the code found these "
+                   f"problems. Look at the code again, fix them, and return the whole answer:\n{problems}", src, args, say)
+        broken, unproven = check(data, src)
+    return data, broken, unproven
+
+
 def generate(args, say=lambda line: print(" ", line, file=sys.stderr), reuse=False):
     """Explain args.source and save it. Returns the JSON path. reuse: keep an earlier result for the same commit."""
     say("Getting the code")
     with tempfile.TemporaryDirectory() as t:
         src, repo = snapshot(args.source, Path(t))
         focus = " ".join((args.focus or "").split())
-        path = OUT / f"{page_name(repo['name'], repo['branch'], focus)}.json"
+        path = OUT / f"{page_name(repo['name'], repo['branch'], focus)}{'-code-only' if args.no_llm else ''}.json"
         if reuse and path.exists():
             old = json.loads(path.read_text())["repo"]
             if (old["commit"], old["link"]) == (repo["commit"], repo["link"]):
                 return path
+        if not args.no_llm and not has_claude(args.claude):
+            sys.exit(f"The command \"{args.claude}\" was not found, so Claude cannot explain this repo. Install Claude Code and sign in, "
+                     "or use the mode without Claude (--no-llm): a simpler page from the code alone, for Python repos.")
         if only_documents(src):
             sys.exit(f"No flow to show: {repo['name']} has no code, only documents or no files at all.")
-        prompt = PROMPT.replace("{focus}", f"Focus on this: {focus}\n" if focus else "")
-        say(f"Reading {repo['name']} with {args.claude} ({args.model}), 1 to 3 minutes")
-        data = ask(prompt, src, args, say)
-        broken, unproven = check(data, src)
-        if broken or unproven:
-            problems = "\n".join([p for ps in broken.values() for p in ps] + unproven)
-            say("Fixing steps that did not match the code")
-            for f in data["flows"]:
-                for s in f["steps"]:
-                    for k in ("verified", "line", "snippet"):
-                        s.pop(k, None)
-            data = ask(f"{prompt}\n\nYour earlier answer:\n{json.dumps(data)}\n\nA check against the code found these "
-                       f"problems. Look at the code again, fix them, and return the whole answer:\n{problems}", src, args, say)
+        if args.no_llm:
+            say(f"Reading {repo['name']} without Claude")
+            data = codemap.explain(src, repo["name"], focus)
             broken, unproven = check(data, src)
+        else:
+            say(f"Reading {repo['name']} with {args.claude} ({args.model}), 1 to 3 minutes")
+            data, broken, unproven = ask_claude(PROMPT.replace("{focus}", f"Focus on this: {focus}\n" if focus else ""), src, args, say)
     for p in [p for ps in broken.values() for p in ps] + unproven:
         say(f"Still wrong: {p}")
     if not data["flows"]:
@@ -296,8 +316,8 @@ def generate(args, say=lambda line: print(" ", line, file=sys.stderr), reuse=Fal
         sys.exit(f"No start-to-end flow found. {data['no_flow']} {tip}")
     data["flows"] = usable(data, broken)
     if not data["flows"]:
-        sys.exit("No page made: the flows Claude wrote did not match the code. Try again, or name one part in the focus.")
-    del data["no_flow"]
+        sys.exit("No page made: the flows did not match the code. Try again, or name one part in the focus.")
+    data.pop("no_flow", None)
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps({**data, "repo": repo}, indent=1, ensure_ascii=False))
     return path
@@ -317,6 +337,7 @@ def main():
     p.add_argument("source", nargs="?", help="local git folder, or a Bitbucket/GitHub link")
     p.add_argument("--render", metavar="JSON", help="rebuild the page from a saved JSON file")
     p.add_argument("--focus", help='what to explain, e.g. "the checkout flow"')
+    p.add_argument("--no-llm", action="store_true", help="do not use Claude: a simpler page from the code alone, for Python repos")
     p.add_argument("--claude", default=CLAUDE, help="Claude command to use, which decides the login (default: %(default)s)")
     p.add_argument("--model", default="sonnet")
     p.add_argument("--no-open", action="store_true")

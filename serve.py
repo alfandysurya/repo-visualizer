@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
-from explain import CLAUDE, OUT, generate, parse_link, render
+from explain import CLAUDE, OUT, generate, has_claude, parse_link, render
 
 JOBS, LOCK = {}, threading.Lock()  # ponytail: in memory, lost on restart; finished pages stay in OUT
 POOL = ThreadPoolExecutor(2)
@@ -24,24 +24,24 @@ def run(job, args):
         job["error"] = str(e) or type(e).__name__
 
 
-def start(link, focus, args):
+def start(link, focus, no_llm, args):
     """Queue one link. The same request while it is still running gives the same job."""
     if not parse_link(link):  # only these two sites, never a local path or another server
         raise SystemExit("Paste a link to a Bitbucket or GitHub repo, for example https://bitbucket.org/team/repo")
     with LOCK:
         for i, j in JOBS.items():
-            if j["key"] == (link, focus) and not (j["page"] or j["error"]):
+            if j["key"] == (link, focus, no_llm) and not (j["page"] or j["error"]):
                 return i
         i = uuid.uuid4().hex
-        JOBS[i] = {"key": (link, focus), "log": [], "page": None, "error": None, "start": time.time()}
-    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, claude=args.claude, model=args.model))
+        JOBS[i] = {"key": (link, focus, no_llm), "log": [], "page": None, "error": None, "start": time.time()}
+    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, no_llm=no_llm, claude=args.claude, model=args.model))
     return i
 
 
 def repos():
     for p in sorted(OUT.glob("*.json"), key=lambda p: -p.stat().st_mtime):
         d = json.loads(p.read_text())
-        yield {"id": p.stem, "summary": d["summary"], "flows": len(d["flows"]), "commit": d["repo"]["commit"]}
+        yield {"id": p.stem, "summary": d["summary"], "flows": len(d["flows"]), "commit": d["repo"]["commit"], "code_only": d.get("made_from") == "code"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -67,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = unquote(urlsplit(self.path).path)
         if path == "/":
-            return self.reply(200, render({"repos": list(repos())}, "home.html"), "text/html")
+            return self.reply(200, render({"repos": list(repos()), "claude": has_claude(self.server.args.claude)}, "home.html"), "text/html")
         if (m := re.fullmatch(r"/r/([\w.-]+)", path)) and (file := OUT / f"{m[1]}.json").is_file():
             return self.reply(200, render({**json.loads(file.read_text()), "home": True}), "text/html")
         if (m := re.fullmatch(r"/api/jobs/(\w+)", path)) and (j := JOBS.get(m[1])):
@@ -83,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "Bad request"})
         try:
             d = json.loads(self.rfile.read(size))
-            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], self.server.args)})
+            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], d.get("no_llm") is True, self.server.args)})
         except SystemExit as e:
             self.reply(400, {"error": str(e)})
         except (ValueError, KeyError, TypeError):
