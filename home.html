@@ -9,7 +9,7 @@ __STYLE__
 #wrap { max-width: 880px; margin: 0 auto; padding: 16px 24px 64px; }
 #bar { display: flex; justify-content: flex-end; } #wrap h1 { font-size: 32px; margin: 56px 0 4px; } .lead { color: var(--dim); max-width: 60ch; }
 form { margin: 24px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 12px; } label { grid-column: 1 / -1; font-weight: 800; font-size: 14px; margin-bottom: -8px; }
-input { min-width: 0; min-height: 52px; padding: 8px 16px; font: inherit; color: inherit; background: var(--soft); border: 2px solid var(--line); border-radius: 16px; } .again { display: flex !important; align-items: center; margin: 0; } .again input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--primary); }
+input { min-width: 0; min-height: 52px; padding: 8px 16px; font: inherit; color: inherit; background: var(--soft); border: 2px solid var(--line); border-radius: 16px; } label.again:not([hidden]) { display: flex; align-items: center; margin: 0; } .again input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--primary); }
 .more { grid-column: 1 / -1; display: grid; gap: 16px; }
 .n { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 9px; font-size: 13px; font-weight: 800; color: #1d1d1d; } .high { background: var(--danger); } .medium { background: var(--trigger); } .low { background: var(--endpoint); }
 #status { margin-top: 24px; padding: 16px 20px; border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 16px; } #status ol { margin: 8px 0 0; padding: 0; list-style: none; color: var(--dim); font-size: 14px; overflow-wrap: anywhere; }
