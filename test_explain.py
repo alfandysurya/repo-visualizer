@@ -1,7 +1,7 @@
 """Run: python3 test_explain.py"""
 import copy, tempfile
 from pathlib import Path
-from explain import check, link_template, only_documents, parse_link, render, usable
+from explain import check, link_template, only_documents, page_name, parse_link, render, usable
 
 step = {"from": "a", "to": "b", "title": "t", "sent": {}, "process": "", "result": {}, "file": "m.py", "quote": "return  a + b", "near": 2}
 good = {"nodes": [{"id": "a", "file": ""}, {"id": "b", "file": "m.py"}], "flows": [{"steps": [step]}]}
@@ -42,6 +42,11 @@ with tempfile.TemporaryDirectory() as t:
 assert link_template("git@ssh.bitbucket.org:org/r.git", "c1") == "https://bitbucket.org/org/r/src/c1/{file}#lines-{line}"
 assert link_template("https://user:tok@github.com/o/r.git", "c1", "sub/") == "https://github.com/o/r/blob/c1/sub/{file}#L{line}"
 assert link_template("", "c1") == ""
+long = "how the server handles a pasted link when it is "
+assert page_name("r", "", long + "new") != page_name("r", "", long + "cached"), "a long focus must not reuse the page of another one"
+assert page_name("r", "", "a+b") != page_name("r", "", "a b") and page_name("r", "x", "") != page_name("r", "", "x")
+assert page_name("r", "", "Checkout") == page_name("r", "", "checkout"), "the same focus must reuse its page"
+assert page_name("r", "feat/x", "") == "r-feat-x", "pages without a focus keep their name"
 assert "</script><b>" not in render({"x": "</script><b>"})
 BB = "git@ssh.bitbucket.org:org/r.git"
 for link, want in {

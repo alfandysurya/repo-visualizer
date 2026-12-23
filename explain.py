@@ -5,7 +5,7 @@
   explain.py <folder | repo link>        read the repo with Claude, write <name>.json and .html, open the page
   explain.py --render <name>.json        rebuild the page only, no Claude call
 """
-import argparse, base64, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, threading, webbrowser
+import argparse, base64, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, threading, webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, unquote
 
@@ -256,14 +256,19 @@ def check(data, src):
     return broken, unproven
 
 
+def page_name(name, branch, focus):
+    """File name of a saved page. The focus is cut and cleaned, so a short hash of all of it keeps two similar ones apart."""
+    mark = hashlib.sha256(focus.lower().encode()).hexdigest()[:8] if focus else ""
+    return "-".join(filter(None, (re.sub(r"[^\w.]+", "-", x).strip("-.") for x in (name, branch, focus[:40].lower(), mark)))) or "repo"
+
+
 def generate(args, say=lambda line: print(" ", line, file=sys.stderr), reuse=False):
     """Explain args.source and save it. Returns the JSON path. reuse: keep an earlier result for the same commit."""
     say("Getting the code")
     with tempfile.TemporaryDirectory() as t:
         src, repo = snapshot(args.source, Path(t))
         focus = " ".join((args.focus or "").split())
-        slug = "-".join(filter(None, (re.sub(r"[^\w.]+", "-", x).strip("-.") for x in (repo["name"], repo["branch"], focus[:40].lower()))))
-        path = OUT / f"{slug or 'repo'}.json"
+        path = OUT / f"{page_name(repo['name'], repo['branch'], focus)}.json"
         if reuse and path.exists():
             old = json.loads(path.read_text())["repo"]
             if (old["commit"], old["link"]) == (repo["commit"], repo["link"]):
