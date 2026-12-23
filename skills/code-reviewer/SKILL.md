@@ -11,10 +11,12 @@ Replace `<tool>` with that folder (resolve links first: `realpath` of this file'
 | Want | Run |
 |---|---|
 | Review a pull request | `python3 <tool>/review.py <pull request link>` |
-| Look deeper | add `--effort high` |
+| Look deeper | add `--effort high --again` |
+| Replace a saved review | add `--again`, only when the user asks for a new review |
 | Page where the user pastes links | `python3 <tool>/serve.py` in the background, then give the user http://localhost:8765 |
 | Rebuild a saved page after a template change | `python3 <tool>/review.py --render <name>.json` |
 
+- The same code gives the saved review at once. A new review runs only when the pull request has new commits.
 - A run takes about 5 to 15 minutes. Run it in the background. Add `--no-open` when the user did not ask to see it now.
 - If it says the repo is not on this computer, ask the user where to clone it. Then run again with `--folder <parent folder>`.
 - The Claude login must have the Atlassian connector. `--claude <command>` picks the login.

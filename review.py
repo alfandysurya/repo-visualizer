@@ -383,13 +383,29 @@ def message(r):
     return "\n\n".join(parts)
 
 
-def generate(args, say=lambda line: print(" ", line, file=sys.stderr), reuse=False):
-    """Review args.source and save it. Returns the JSON path."""
+def saved_review(owner, name, number, clone):
+    """The saved review of this pull request, or None when there is none or the branch has new commits since.
+    Two reviews of the same code can differ, so the same code always gets the same review. Asks git only, not Claude."""
+    files = sorted(REVIEWS.glob(f"{owner}-{name}-pr{number}-*.json"), key=lambda p: p.stat().st_mtime)
+    if not files:
+        return None
+    pr = json.loads(files[-1].read_text())["pr"]
+    head = git("ls-remote", "origin", f"refs/heads/{pr['source_branch']}", cwd=clone)
+    # No branch: the pull request is merged or closed and cannot be reviewed again, so its last review is the one to show.
+    return next((f for f in files if not head or head.startswith(f.stem.rsplit("-", 1)[1])), None)
+
+
+def generate(args, say=lambda line: print(" ", line, file=sys.stderr)):
+    """Review args.source and save it. Returns the JSON path. Shows the saved review when the code did not change, unless args.again."""
     pr = parse_pr(args.source)
     if not pr:
         raise SystemExit("Paste a Bitbucket pull request link, for example https://bitbucket.org/team/repo/pull-requests/12")
     owner, name, number = pr
     clone = get_clone(owner, name, args.folder, say)
+    say("Looking for a saved review")
+    if not args.again and (path := saved_review(owner, name, number, clone)):
+        say("Nothing changed since the last review, showing that one")
+        return path
     info = pr_info(owner, name, number, args, say)
     say("Getting the code")
     try:
@@ -401,8 +417,6 @@ def generate(args, say=lambda line: print(" ", line, file=sys.stderr), reuse=Fal
     if base == head:
         raise SystemExit("Nothing to review: every change of this pull request is already in the target branch.")
     path = REVIEWS / f"{owner}-{name}-pr{number}-{head[:8]}.json"
-    if reuse and path.exists():
-        return path
     with tempfile.TemporaryDirectory() as t:
         work = Path(t).resolve()
         trees = {"base": unpack(clone, base, work / "base"), "pr": unpack(clone, head, work / "pr")}
@@ -426,6 +440,7 @@ def main():
     p.add_argument("source", nargs="?", help="Bitbucket pull request link")
     p.add_argument("--render", metavar="JSON", help="rebuild the page from a saved JSON file")
     p.add_argument("--folder", help="where to clone the repo when it is not on this computer")
+    p.add_argument("--again", action="store_true", help="review again even when this code already has a saved review, and replace it")
     p.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"], help="how deep /code-review looks (default: %(default)s)")
     p.add_argument("--claude", default=CLAUDE, help="Claude command to use, which decides the login (default: %(default)s)")
     p.add_argument("--model", default="sonnet", help="model that explains and writes the tests (default: %(default)s)")

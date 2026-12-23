@@ -21,7 +21,7 @@ POOL = ThreadPoolExecutor(2)
 def run(job, args):
     try:
         if review.parse_pr(args.source):
-            job["page"] = "/v/" + review.generate(args, say=job["log"].append, reuse=True).stem
+            job["page"] = "/v/" + review.generate(args, say=job["log"].append).stem
         else:
             job["page"] = "/r/" + generate(args, say=job["log"].append, reuse=True).stem
     except review.NeedFolder as e:
@@ -30,7 +30,7 @@ def run(job, args):
         job["error"] = str(e) or type(e).__name__
 
 
-def start(link, focus, folder, args):
+def start(link, focus, folder, again, args):
     """Queue one link. The same request while it is still running gives the same job."""
     if not review.parse_pr(link) and not parse_link(link):  # only these two sites, never a local path or another server
         raise SystemExit("Paste a link to a Bitbucket or GitHub repo, for example https://bitbucket.org/team/repo")
@@ -40,7 +40,7 @@ def start(link, focus, folder, args):
                 return i
         i = uuid.uuid4().hex
         JOBS[i] = {"key": (link, focus), "log": [], "page": None, "error": None, "folder": False, "start": time.time()}
-    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, folder=folder, claude=args.claude, model=args.model, effort=args.effort))
+    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, folder=folder, again=again, claude=args.claude, model=args.model, effort=args.effort))
     return i
 
 
@@ -98,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "Bad request"})
         try:
             d = json.loads(self.rfile.read(size))
-            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], str(d.get("folder") or "").strip()[:500], self.server.args)})
+            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], str(d.get("folder") or "").strip()[:500], d.get("again") is True, self.server.args)})
         except SystemExit as e:
             self.reply(400, {"error": str(e)})
         except (ValueError, KeyError, TypeError):

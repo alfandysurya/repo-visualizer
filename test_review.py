@@ -1,7 +1,9 @@
 """Run: python3 test_review.py. No Claude call. The sandbox part runs on macOS only."""
 import os, tempfile
 from pathlib import Path
+import json
 from explain import render
+import review
 from review import apply_edits, judge, level, message, parse_pr, rank, run_test, test_python
 
 assert parse_pr("https://bitbucket.org/org/r/pull-requests/12/some-title?x=1") == ("org", "r", 12)
@@ -30,6 +32,21 @@ assert "This PR: wrong result" in text and "DuckDB, not in BigQuery" in text and
 assert "Please confirm" not in text and "only if the list is empty." in message({**risk, "assumes": "the list is empty."})
 assert "did not show" in message({**risk, "proof": "not_shown"}) and "Proof:" not in message({**risk, "proof": "untested", "cannot_test": "x"})
 assert "</script><b>" not in render({"pr": {}, "risks": ["</script><b>"]}, "review.html")
+
+with tempfile.TemporaryDirectory() as t:
+    real, review.REVIEWS = (review.git, review.REVIEWS), Path(t)
+    review.git = lambda *a, **k: remote
+    find = lambda number=1: review.saved_review("o", "r", number, None)
+    remote = "aaaaaaaa11\trefs/heads/b"
+    assert find() is None
+    for c in ("aaaaaaaa", "bbbbbbbb"):
+        (Path(t) / f"o-r-pr1-{c}.json").write_text(json.dumps({"pr": {"source_branch": "b"}}))
+    assert find().stem.endswith("aaaaaaaa") and find(11) is None, "the same code gets its saved review"
+    remote = "cccccccc11\trefs/heads/b"
+    assert find() is None, "new commits need a new review"
+    remote = ""
+    assert find() is not None, "a merged pull request keeps its last review"
+    review.git, review.REVIEWS = real
 
 with tempfile.TemporaryDirectory() as t:
     tree, fixed = Path(t).resolve() / "pr", Path(t).resolve() / "fixed"

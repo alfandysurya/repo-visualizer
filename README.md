@@ -45,6 +45,8 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 python3 review.py https://bitbucket.org/team/repo/pull-requests/12
 ```
 
+The same code again shows the saved review. New commits get a new one, and `--again` forces one.
+
 Or paste the link in the web page of `serve.py`. It needs the Atlassian connector in your Claude login, and an SSH key for
 Bitbucket. If the repo is not on your computer, it asks where to clone it. Nothing is posted to Bitbucket.
 

@@ -9,7 +9,8 @@ __STYLE__
 #wrap { max-width: 880px; margin: 0 auto; padding: 16px 24px 64px; }
 #bar { display: flex; justify-content: flex-end; } #wrap h1 { font-size: 32px; margin: 56px 0 4px; } .lead { color: var(--dim); max-width: 60ch; }
 form { margin: 24px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 12px; } label { grid-column: 1 / -1; font-weight: 800; font-size: 14px; margin-bottom: -8px; }
-input { min-width: 0; min-height: 52px; padding: 8px 16px; font: inherit; color: inherit; background: var(--soft); border: 2px solid var(--line); border-radius: 16px; } .more { grid-column: 1 / -1; display: grid; gap: 16px; }
+input { min-width: 0; min-height: 52px; padding: 8px 16px; font: inherit; color: inherit; background: var(--soft); border: 2px solid var(--line); border-radius: 16px; } .again { display: flex !important; align-items: center; margin: 0; } .again input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--primary); }
+.more { grid-column: 1 / -1; display: grid; gap: 16px; }
 .n { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 9px; font-size: 13px; font-weight: 800; color: #1d1d1d; } .high { background: var(--danger); } .medium { background: var(--trigger); } .low { background: var(--endpoint); }
 #status { margin-top: 24px; padding: 16px 20px; border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 16px; } #status ol { margin: 8px 0 0; padding: 0; list-style: none; color: var(--dim); font-size: 14px; overflow-wrap: anywhere; }
 #status ol li:last-child { color: var(--text); font-weight: 800; } #status.bad { border-color: var(--danger); } #msg { font-weight: 800; overflow-wrap: anywhere; }
@@ -25,7 +26,8 @@ ul.list b { font-weight: 900; } ul.list small { color: var(--dim); font-size: 13
 <h1>Explain a repo or review a pull request</h1><p class="lead">Paste a repo link to see what is sent, how it is processed and what comes out (1 to 3 minutes). Paste a Bitbucket pull request link to see what could go wrong, tested with fake data (5 to 15 minutes).</p>
 <form id="form"><label for="link">Bitbucket or GitHub link</label><input id="link" required autofocus autocomplete="off" placeholder="https://bitbucket.org/team/repo or .../pull-requests/12"><button class="btn go">Start</button>
 <div class="more" id="focusbox"><label for="focus">Focus on one part (optional)</label><input id="focus" maxlength="200" autocomplete="off" placeholder="the checkout flow"></div>
-<div class="more" id="folderbox" hidden><label for="folder">Folder to clone the repo into</label><input id="folder" maxlength="500" autocomplete="off" placeholder="~/Documents"></div></form>
+<div class="more" id="folderbox" hidden><label for="folder">Folder to clone the repo into</label><input id="folder" maxlength="500" autocomplete="off" placeholder="~/Documents"></div>
+<label class="more again" id="againbox" hidden><input id="again" type="checkbox"> Review again, even if this code already has a review</label></form>
 <section id="status" aria-live="polite" hidden><p id="msg"></p><div id="wait"></div><ol id="log"></ol></section>
 <h2>Reviews</h2><ul class="list" id="reviews"></ul>
 <h2>Repos</h2><ul class="list" id="list"></ul>
@@ -38,7 +40,7 @@ $('list').append(...D.repos.map(r => el('li', {}, el('a', { href: '/r/' + encode
 $('reviews').append(...D.reviews.map(r => el('li', {}, el('a', { href: '/v/' + encodeURIComponent(r.id) }, el('b', { textContent: r.name }), el('small', { textContent: `commit ${r.commit}` }),
   ...['high', 'medium', 'low'].map(l => [l, r.levels.filter(x => x === l).length]).filter(([, n]) => n).map(([l, n]) => el('span', { className: 'n ' + l, textContent: `${n} ${l}` })), el('p', { textContent: r.title })))));
 if (!D.reviews.length) $('reviews').append(el('li', { className: 'lead', textContent: 'Nothing yet. Paste a pull request link above.' }));
-$('link').oninput = () => { $('focusbox').hidden = $('link').value.includes('/pull-requests/'); $('folderbox').hidden = true; };
+$('link').oninput = () => { $('focusbox').hidden = $('link').value.includes('/pull-requests/'); $('againbox').hidden = !$('focusbox').hidden; $('folderbox').hidden = true; };
 if (!D.repos.length) $('list').append(el('li', { className: 'lead', textContent: 'Nothing yet. Paste your first link above.' }));
 function show(msg, log, bad) { $('status').hidden = false; $('status').className = bad ? 'bad' : ''; $('wait').hidden = !!bad; $('msg').textContent = msg; $('log').replaceChildren(...log.slice(-5).map(l => el('li', { textContent: l }))); }
 async function watch(id) {
@@ -51,7 +53,7 @@ async function watch(id) {
   sessionStorage.removeItem('job'); document.querySelector('.go').disabled = false;
 }
 $('form').onsubmit = async e => { e.preventDefault(); document.querySelector('.go').disabled = true; show('Starting', []);
-  try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: $('link').value, focus: $('focusbox').hidden ? '' : $('focus').value, folder: $('folderbox').hidden ? '' : $('folder').value }) }), j = await r.json();
+  try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: $('link').value, focus: $('focusbox').hidden ? '' : $('focus').value, folder: $('folderbox').hidden ? '' : $('folder').value, again: !$('againbox').hidden && $('again').checked }) }), j = await r.json();
     if (!r.ok) throw Error(j.error); sessionStorage.setItem('job', j.id); watch(j.id);
   } catch (err) { show(err.message, [], true); document.querySelector('.go').disabled = false; } };
 if (sessionStorage.getItem('job')) watch(sessionStorage.getItem('job'));   // keep following after a reload
