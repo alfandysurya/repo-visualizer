@@ -1,7 +1,7 @@
 /* Look: the "lingo" design system (github.com/bergside/awesome-design-skills, MIT). Green always means "happening now". */
 @font-face { font-family: Nunito; font-weight: 400 900; src: url(data:font/woff2;base64,__NUNITO__) format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 800; src: url(data:font/woff2;base64,__MONO__) format("woff2"); }
-:root { color-scheme: light dark; --canvas: light-dark(#f4f7f8, #18252b);
+:root { color-scheme: light; --canvas: light-dark(#f4f7f8, #18252b);
   --surface: light-dark(#fff, #131f24); --soft: light-dark(#f7f7f7, #202f36); --line: light-dark(#e5e5e5, #37464f);
   --text: light-dark(#3c3c3c, #f1f7fb); --dim: light-dark(#6b6b6b, #a9bac4); --link: light-dark(#0b73a8, #49c0f8);
   --primary: #58cc02; --primary-edge: #46a302; --on-primary: #143300; --tint: light-dark(#e5f9d3, #203a22);
@@ -20,8 +20,8 @@ button, select { font: inherit; color: inherit; cursor: pointer; }
 .btn:active { border-bottom-width: 2px; margin-top: 3px; min-height: 43px; }
 .btn[aria-pressed=true] { background: var(--tint); border-color: var(--primary); }
 .btn.go { background: var(--primary); border-color: var(--primary) var(--primary) var(--primary-edge); color: var(--on-primary); }
-/* Dark mode switch. No saved choice = follow the computer's setting. */
-:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+/* Dark mode switch. No saved choice = light. */
+:root[data-theme=dark] { color-scheme: dark; }
 /* Square icon button */
 .ib { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--dim); }
 .ib:hover { background: var(--soft); color: var(--text); } .ib[aria-pressed=true] { background: var(--tint); color: var(--text); }
