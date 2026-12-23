@@ -302,7 +302,7 @@ def render(data, template="page.html"):
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     page = (HERE / template).read_text()
     page = page.replace("__STYLE__", (HERE / "style.css").read_text()).replace("__THEME__", (HERE / "theme.js").read_text())
-    for mark, font in {"__NUNITO__": "nunito", "__MONO__": "jetbrains-mono"}.items():
+    for mark, font in {"__INTER__": "inter", "__MONO__": "jetbrains-mono"}.items():
         page = page.replace(mark, base64.b64encode((HERE / "fonts" / f"{font}.woff2").read_bytes()).decode())
     return page.replace("__DATA__", text)  # last, so text from a repo is never searched for marks
 
