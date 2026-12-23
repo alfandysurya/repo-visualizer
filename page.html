@@ -109,7 +109,7 @@ dialog::backdrop { background: var(--scrim); } dialog h2 { font-size: 24px; font
 /* Big screen: details move to the right */
 @media (min-width: 1700px) { body { --r: 472px; } #controls { bottom: 16px; }
   #details { left: auto; top: 16px; width: 440px; height: auto; } #head { flex-wrap: wrap; padding: 16px 12px 12px 20px; } #head h2 { flex: 1 0 100%; } #upnext { max-width: 100%; margin-left: -8px; }
-  #panels, #panels.final { overflow: auto; grid-template-columns: minmax(0, 1fr); align-content: start; } .panel .body { overflow: visible; } }
+  #panels, #panels.final { overflow: auto; grid-template-columns: minmax(0, 1fr); align-content: start; grid-auto-rows: max-content; } .panel .body { overflow: visible; } }
 /* Full screen chart: only the player and the tools stay */
 body.full { --r: 16px; } body.full #details { display: none; } body.full #controls { bottom: 16px; }
 /* Phone: one column that scrolls. The chart, with the player right under it, stays at the top while the details scroll below. */
