@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code reviewer</title>
+<style>
+__STYLE__
+:root { --high: var(--danger); --medium: var(--trigger); --low: var(--endpoint); }
+body { height: 100dvh; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) clamp(250px, 36vh, 460px) / 312px minmax(0, 1fr); gap: 16px; padding: 16px;
+  background: radial-gradient(light-dark(#d3dade, #2c3b43) 1.5px, transparent 1.6px) 0 0 / 26px 26px var(--canvas); }
+.float { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; box-shadow: 0 6px 20px #0000001f; }
+/* Left: the pull request and its risks, biggest first */
+#side { grid-row: 1 / 3; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+#side header { padding: 14px 18px 10px; } #side header a { font-size: 14px; font-weight: 800; } #side h1 { margin-top: 4px; overflow-wrap: anywhere; } #side header p { font-size: 13px; color: var(--dim); overflow-wrap: anywhere; }
+#side nav { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 10px; } #risks { list-style: none; margin: 0; padding: 0; }
+#risks button { width: 100%; display: flex; gap: 10px; align-items: flex-start; padding: 10px 8px; border: 2px solid transparent; border-radius: 14px; background: none; text-align: left; font-size: 15px; font-weight: 800; line-height: 1.25; }
+#risks button:hover { background: var(--soft); } #risks [aria-current] { background: var(--soft); border-color: var(--k); } #risks small { display: block; margin-top: 3px; font-size: 13px; color: var(--dim); }
+.high { --k: var(--high); } .medium { --k: var(--medium); } .low { --k: var(--low); }
+.num { flex: none; min-width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 13px; background: var(--k); color: #1d1d1d; font-size: 13px; font-weight: 900; line-height: 1; } .weak .num { background: var(--line); color: var(--dim); }
+/* Size map: likelihood to the right, impact up */
+#map { padding: 12px 18px 14px; border-top: 2px solid var(--line); } #map h2 { font-size: 14px; font-weight: 900; margin-bottom: 6px; } #map p { font-size: 12px; color: var(--dim); text-align: center; }
+#grid { display: grid; grid-template-columns: 20px repeat(3, 1fr); gap: 4px; } #grid .y { grid-row: 1 / 4; writing-mode: vertical-rl; rotate: 180deg; text-align: center; font-size: 12px; color: var(--dim); }
+#grid div { min-height: 36px; padding: 4px; display: flex; flex-wrap: wrap; gap: 3px; align-content: center; justify-content: center; border-radius: 8px; background: color-mix(in srgb, var(--k) 24%, var(--surface)); }
+#grid .num { min-width: 22px; height: 22px; font-size: 12px; border: 0; padding: 0; } #grid .num[aria-current] { outline: 3px solid var(--text); }
+/* Top right: the answer first, then the story of one risk */
+#stage { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
+#verdict { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border-color: var(--k); border-bottom-width: 5px; } #verdict b { font-size: 20px; font-weight: 900; line-height: 1.2; } #verdict span { color: var(--dim); font-size: 14px; } #verdict div { flex: 1; } .ok { --k: var(--primary); }
+#title { padding: 0 4px; } #title h2 { font-size: 24px; font-weight: 900; line-height: 1.2; } #title p { line-height: 1.35; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } .chip { padding: 2px 10px; border-radius: 10px; font-size: 13px; font-weight: 800; background: var(--surface); border: 2px solid var(--line); } .chip.size { background: var(--k); border-color: var(--k); color: #1d1d1d; } .chip.proven { background: var(--tint); border-color: var(--primary); }
+#chain { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px; }
+#chain li { --n: calc(var(--i) * .8s); position: relative; padding: 10px 14px 12px; border-radius: 16px; background: var(--surface); border: 2px solid var(--c); border-bottom-width: 6px; animation: show .5s var(--n) both; }
+@keyframes show { from { opacity: .12; transform: translateY(8px); } } @keyframes dot { from { left: 0; opacity: 1; } to { left: 30px; opacity: 0; } }
+#chain li:not(:last-child)::after { content: ""; position: absolute; left: calc(100% + 6px); top: 40px; width: 26px; height: 20px; background: var(--dim); clip-path: polygon(0 38%, 58% 38%, 58% 0, 100% 50%, 58% 100%, 58% 62%, 0 62%); animation: show .4s calc(var(--n) + .4s) both; }
+#chain li.bad { background: var(--danger-tint); } #chain small { display: block; font-size: 13px; font-weight: 800; color: var(--dim); } #chain b { display: block; font-size: 17px; font-weight: 900; line-height: 1.2; margin-bottom: 4px; } #chain p { font-size: 14px; line-height: 1.4; }
+pre { font: 500 12.5px/1.5 var(--mono); background: var(--soft); padding: 10px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; } #chain pre { margin-top: 8px; font-size: 12px; padding: 8px; }
+#compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } #compare div { padding: 5px 16px 7px; border-radius: 14px; border: 2px solid var(--primary); background: var(--tint); } #compare div + div { border-color: var(--danger); background: var(--danger-tint); } #compare small { font-size: 13px; font-weight: 800; } #compare b { display: block; font-size: 16px; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
+/* Bottom right: proof, fix, message */
+#details { min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; }
+.panel { min-height: 0; display: flex; flex-direction: column; } .panel + .panel { border-left: 2px solid var(--line); } .panel h3 { padding: 8px 18px 4px; font-size: 15px; font-weight: 900; border-bottom: 5px solid var(--c); }
+.body { flex: 1; min-height: 0; overflow: auto; padding: 10px 18px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; } .body > * { flex: none; } .cap { font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } a { color: var(--link); }
+.runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .runs li { display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-radius: 12px; font-weight: 800; background: var(--soft); } .runs span { flex: 1; } .runs .bug { background: var(--danger-tint); color: var(--danger-text); } .runs .fine { background: var(--tint); }
+pre.code { white-space: pre; overflow-x: auto; } pre mark { background: var(--danger-tint); color: inherit; font-weight: 700; } pre .add { background: var(--tint); } pre .del { background: var(--danger-tint); } pre i { font-style: normal; display: inline-block; min-width: 100%; }
+summary { cursor: pointer; font-weight: 800; } details pre { margin-top: 8px; }
+textarea { flex: 1 0 120px !important; width: 100%; resize: none; font: 500 12.5px/1.5 var(--mono); color: inherit; background: var(--soft); border: 2px solid var(--line); border-radius: 12px; padding: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; } .row .btn { flex: 1; font-size: 15px; }
+#none { padding: 24px; }
+@media (max-width: 1000px) { body { height: auto; overflow: auto; display: flex; flex-direction: column; } #side { display: contents; } #side header, #side nav, #map { background: var(--surface); border-radius: 16px; } #verdict { order: -1; } #stage, #side nav { overflow: visible; } #side nav { flex: none; padding: 10px; } #chain { grid-template-columns: 1fr; gap: 40px; }
+  #chain li:not(:last-child)::after { left: calc(50% - 13px); top: calc(100% + 14px); rotate: 90deg; } #details { grid-template-columns: 1fr; } .panel + .panel { border-left: 0; } #map { order: 9; } }
+</style>
+<script>__THEME__</script>
+</head>
+<body>
+<aside id="side" class="float">
+  <header><a href="/" id="home" hidden>&lsaquo; Home</a><h1 id="name"></h1><p id="about"></p></header>
+  <nav aria-label="Risks, biggest first"><ol id="risks"></ol></nav>
+  <section id="map"><h2>How big is each risk</h2><div id="grid"></div><p>How likely &rarr;</p></section>
+</aside>
+<main id="stage">
+  <section id="verdict" class="float"><div><b></b><br><span></span></div>
+    <button class="ib" id="replay" aria-label="Play the story again" title="Play the story again (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5"/></svg></button>
+    <button class="ib" id="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><path d="M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/></svg></button></section>
+  <section id="title"></section><section id="compare"></section><ol id="chain"></ol>
+</main>
+<section id="details" class="float" aria-label="Proof, fix and message"></section>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent), R = D.risks, $ = id => document.getElementById(id);
+// All text from the model and from the pull request goes in as text, never as HTML.
+const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const SIZE = { high: 'High', medium: 'Medium', low: 'Low' }, NUM = { low: 0, medium: 1, high: 2 };
+const PROOF = { proven: '✓ Proven with fake data', shown: '✓ Happens with fake data', untested: 'Not tested here', not_shown: 'Test did not show it' };
+const RAN = { bug: '✕ Wrong result', fine: '✓ Right result', broken: 'Could not run' };
+let now = 0;
+
+$('home').hidden = !D.home;
+$('name').textContent = D.pr.title; $('about').textContent = `${D.pr.repo} #${D.pr.number} by ${D.pr.author}. ${D.pr.files} files, ${D.pr.source_branch} to ${D.pr.destination_branch}, commit ${D.pr.commit}. `;
+$('about').append(el('a', { href: D.pr.url, target: '_blank', rel: 'noopener', textContent: 'Open in Bitbucket' }));
+
+// The answer first. A problem that was there before, or that the test could not show, does not count.
+{ const real = R.filter(r => r.proof !== 'not_shown' && r.new !== 'no'), old = R.filter(r => r.proof !== 'not_shown' && r.new === 'no').length, hidden = R.length - real.length - old, high = real.filter(r => r.level === 'high'), proven = r => r.proof === 'proven' || r.proof === 'shown', count = real.filter(proven).length;
+  const [text, cls] = high.some(proven) ? ['Do not merge yet', 'high'] : high.length ? ['Check the high risks before you merge', 'high'] : real.some(r => r.level === 'medium') ? ['Look at the medium risks before you merge', 'medium'] : real.length ? ['Only small points', 'low'] : [old ? 'This PR brings no new problem' : 'No problem found', 'ok'];
+  $('verdict').classList.add(cls); $('verdict').querySelector('b').textContent = text;
+  const parts = ['high', 'medium', 'low'].map(l => [real.filter(r => r.level === l).length, l]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(', ');
+  $('verdict').querySelector('span').textContent = real.length ? `${parts}. ${count} of ${real.length} seen going wrong in a local test.` + (hidden ? ` ${hidden} more could not be shown.` : '') : 'A person should still read the change.';
+  if (old) $('verdict').querySelector('span').append(` ${old} older problem${old > 1 ? 's were' : ' was'} there before this PR.`); }
+
+R.forEach((r, i) => $('risks').append(el('li', {}, el('button', { className: r.level + (r.proof === 'not_shown' ? ' weak' : ''), onclick: () => show(i) }, el('span', { className: 'num', textContent: i + 1 }), el('span', {}, r.title, el('small', { textContent: `${SIZE[r.level]} · ${PROOF[r.proof]}${r.new === 'no' ? ' · Older than this PR' : ''}` }))))));
+$('grid').append(el('span', { className: 'y', textContent: 'How bad →' }));
+for (const impact of ['high', 'medium', 'low']) for (const likelihood of ['low', 'medium', 'high']) { const n = (NUM[impact] + 1) * (NUM[likelihood] + 1);
+  $('grid').append(el('div', { className: n >= 6 ? 'high' : n >= 3 ? 'medium' : 'low', title: `${SIZE[impact]} impact, ${likelihood} likelihood` }, ...R.flatMap((r, i) => r.impact === impact && r.likelihood === likelihood ? [el('button', { className: 'num', textContent: i + 1, title: r.title, onclick: () => show(i) })] : []))); }
+
+function code(text, cls) { return el('pre', { className: 'code' }, ...text.split('\n').map(l => el('i', { className: cls(l), textContent: l + '\n' }))); }
+function panel(name, color, ...kids) { const p = el('section', { className: 'panel' }, el('h3', { textContent: name }), el('div', { className: 'body', tabIndex: 0 }, ...kids.filter(Boolean))); p.style.setProperty('--c', color); return p; }
+const cap = t => t && el('p', { className: 'cap', textContent: t }), para = t => t && el('p', { textContent: t });
+async function copy(text, b) { const old = b.textContent;
+  try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea', { value: text }); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = old, 1500); }
+
+function show(i) {
+  now = i; const r = R[i];
+  document.querySelectorAll('#risks button').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('#grid button').forEach(b => +b.textContent === i + 1 ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+  history.replaceState(null, '', '#' + (i + 1));
+  const chip = (t, c = '') => el('span', { className: 'chip ' + c, textContent: t });
+  $('title').className = r.level;
+  $('title').replaceChildren(el('div', { className: 'chips' }, chip(SIZE[r.level] + ' risk', 'size'), chip(PROOF[r.proof], r.proof), ...(r.new === 'yes' ? [chip('New in this PR')] : r.new === 'no' ? [chip('Was there before this PR')] : [])),
+    el('h2', { textContent: r.title }), el('p', { textContent: r.start.label ? r.wrong : `${r.wrong} ${r.who}` }), el('p', { className: 'cap', textContent: `How bad: ${r.impact}. ${r.impact_why} How likely: ${r.likelihood}. ${r.likelihood_why}` }));
+  const cards = [['1. It starts with', r.start, 'var(--trigger)'], ['2. The code', r.code, 'var(--code)'], ['3. What goes wrong', r.result, 'var(--danger)'], ['4. Who gets hurt', r.harm, 'var(--person)']];
+  $('chain').replaceChildren(...cards.filter(c => c[1].label).map(([t, c, color], k) => { const li = el('li', { className: k === 2 ? 'bad' : '' }, el('small', { textContent: t }), el('b', { textContent: c.label }), el('p', { textContent: c.text }), ...(c.example ? [el('pre', { textContent: c.example })] : [])); li.style.setProperty('--i', k); li.style.setProperty('--c', color); return li; }));
+  $('compare').replaceChildren(...(r.expected && r.actual ? [['Should be', r.expected], ['Is now', r.actual]].map(([a, b]) => el('div', {}, el('small', { textContent: a }), el('b', { textContent: b }))) : []));
+
+  const runs = r.runs.pr && el('ul', { className: 'runs' }, ...[['Before this PR', 'base'], ['This PR', 'pr'], ['With the fix', 'fixed']].map(([t, k]) => el('li', { className: r.runs[k].state, title: r.runs[k].output }, el('span', { textContent: t }), k === 'base' && r.runs[k].state === 'broken' ? 'Could not run, may be new code' : RAN[r.runs[k].state])));
+  const test = r.test && el('details', {}, el('summary', { textContent: 'The test script' }), el('pre', { className: 'code', textContent: r.test }));
+  const why = r.proof === 'untested' ? (r.cannot_test || 'The test itself failed, so it proves nothing. Its output is below.') : r.proof === 'not_shown' ? 'The code gave the right result in our test. The review may be wrong here.' : '';
+  const proof = panel('Proof', 'var(--primary)', para(why), runs, cap(r.fake_data && 'Fake data: ' + r.fake_data), cap(r.duckdb && 'The SQL ran in DuckDB, not in BigQuery. Small differences are possible.'),
+    r.runs.pr && el('pre', { textContent: r.runs.pr.output || '(no output)' }), para(r.check_instead && 'Check in staging: ' + r.check_instead), test);
+  const url = D.pr.link && r.line && D.pr.link.replace('{file}', () => r.file.split('/').map(encodeURIComponent).join('/')).replace('{line}', r.line), place = `${r.file}:${r.line || '?'}`;
+  const snip = r.snippet && el('pre', { className: 'code' }, ...r.snippet.lines.flatMap((l, k) => { const n = r.snippet.start + k, t = `${String(n).padStart(4)}  ${l}\n`; return n === r.line ? [el('mark', { textContent: t })] : [t]; }));
+  const fix = panel('Code and fix', 'var(--code)', el('p', { className: 'cap' }, url ? el('a', { href: url, target: '_blank', rel: 'noopener', textContent: place }) : place), snip, !r.verified && cap('The quoted line was not found in the code. Read this one with care.'),
+    para(r.fix), r.diff && code(r.diff, l => l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : ''), r.diff && r.runs.fixed?.state !== 'fine' && cap('This fix is not confirmed by a test.'));
+  const box = el('textarea', { value: r.message, spellcheck: false, ariaLabel: 'Comment text', oninput: () => r.message = box.value });
+  const one = el('button', { className: 'btn go', textContent: 'Copy message', onclick: () => copy(r.message, one) }), all = el('button', { className: 'btn', textContent: 'Copy all', title: 'All risks in one comment, without the ones our test could not show', onclick: () => copy(R.filter(x => x.proof !== 'not_shown').map(x => x.message).join('\n\n---\n\n'), all) });
+  $('details').replaceChildren(proof, fix, panel('Message for the PR', 'var(--endpoint)', box, el('div', { className: 'row' }, one, all)));
+}
+if (R.length) show(Math.min(R.length, Math.max(1, +location.hash.slice(1) || 1)) - 1);
+else { $('map').hidden = $('details').hidden = $('replay').hidden = true; $('title').append(el('p', { id: 'none', textContent: `Claude read ${D.pr.files} changed files and reported no problem.` })); }
+$('replay').onclick = () => show(now);
+addEventListener('keydown', e => { if (e.target.matches('textarea, button, summary') && e.key === ' ' || e.target.matches('textarea') || e.metaKey || e.ctrlKey || !R.length) return;
+  const to = { ArrowDown: now + 1, ArrowUp: now - 1, ' ': now }[e.key]; if (to === undefined) return; e.preventDefault(); show((to + R.length) % R.length); });
+</script>
+</body>
+</html>

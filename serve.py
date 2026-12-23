@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Web page for the explainer: paste a Bitbucket or GitHub link, get the animated page.
+"""Web page for the explainer: paste a Bitbucket or GitHub link, get the animated page. A pull request link gets a review page.
 
   serve.py [--port 8765] [--claude claude] [--model sonnet]
 
@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
+import review
 from explain import CLAUDE, OUT, generate, parse_link, render
 
 JOBS, LOCK = {}, threading.Lock()  # ponytail: in memory, lost on restart; finished pages stay in OUT
@@ -19,22 +20,27 @@ POOL = ThreadPoolExecutor(2)
 
 def run(job, args):
     try:
-        job["page"] = generate(args, say=job["log"].append, reuse=True).stem
+        if review.parse_pr(args.source):
+            job["page"] = "/v/" + review.generate(args, say=job["log"].append, reuse=True).stem
+        else:
+            job["page"] = "/r/" + generate(args, say=job["log"].append, reuse=True).stem
+    except review.NeedFolder as e:
+        job["error"], job["folder"] = f"{e} Where should I clone it?", True
     except (SystemExit, Exception) as e:
         job["error"] = str(e) or type(e).__name__
 
 
-def start(link, focus, args):
+def start(link, focus, folder, args):
     """Queue one link. The same request while it is still running gives the same job."""
-    if not parse_link(link):  # only these two sites, never a local path or another server
+    if not review.parse_pr(link) and not parse_link(link):  # only these two sites, never a local path or another server
         raise SystemExit("Paste a link to a Bitbucket or GitHub repo, for example https://bitbucket.org/team/repo")
     with LOCK:
         for i, j in JOBS.items():
             if j["key"] == (link, focus) and not (j["page"] or j["error"]):
                 return i
         i = uuid.uuid4().hex
-        JOBS[i] = {"key": (link, focus), "log": [], "page": None, "error": None, "start": time.time()}
-    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, claude=args.claude, model=args.model))
+        JOBS[i] = {"key": (link, focus), "log": [], "page": None, "error": None, "folder": False, "start": time.time()}
+    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, folder=folder, claude=args.claude, model=args.model, effort=args.effort))
     return i
 
 
@@ -42,6 +48,13 @@ def repos():
     for p in sorted(OUT.glob("*.json"), key=lambda p: -p.stat().st_mtime):
         d = json.loads(p.read_text())
         yield {"id": p.stem, "summary": d["summary"], "flows": len(d["flows"]), "commit": d["repo"]["commit"]}
+
+
+def reviews():
+    for p in sorted(review.REVIEWS.glob("*.json"), key=lambda p: -p.stat().st_mtime):
+        d = json.loads(p.read_text())
+        yield {"id": p.stem, "title": d["pr"]["title"], "name": f"{d['pr']['repo']} #{d['pr']['number']}", "commit": d["pr"]["commit"],
+               "levels": [r["level"] for r in d["risks"] if r["proof"] != "not_shown" and r["new"] != "no"]}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -67,11 +80,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = unquote(urlsplit(self.path).path)
         if path == "/":
-            return self.reply(200, render({"repos": list(repos())}, "home.html"), "text/html")
+            return self.reply(200, render({"repos": list(repos()), "reviews": list(reviews())}, "home.html"), "text/html")
         if (m := re.fullmatch(r"/r/([\w.-]+)", path)) and (file := OUT / f"{m[1]}.json").is_file():
             return self.reply(200, render({**json.loads(file.read_text()), "home": True}), "text/html")
+        if (m := re.fullmatch(r"/v/([\w.-]+)", path)) and (file := review.REVIEWS / f"{m[1]}.json").is_file():
+            return self.reply(200, render({**json.loads(file.read_text()), "home": True}, "review.html"), "text/html")
         if (m := re.fullmatch(r"/api/jobs/(\w+)", path)) and (j := JOBS.get(m[1])):
-            return self.reply(200, {k: j[k] for k in ("log", "page", "error")} | {"seconds": int(time.time() - j["start"])})
+            return self.reply(200, {k: j[k] for k in ("log", "page", "error", "folder")} | {"seconds": int(time.time() - j["start"])})
         self.reply(404, {"error": "Not found. If the explainer was restarted, paste the link again."})
 
     def do_POST(self):
@@ -83,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "Bad request"})
         try:
             d = json.loads(self.rfile.read(size))
-            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], self.server.args)})
+            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], str(d.get("folder") or "").strip()[:500], self.server.args)})
         except SystemExit as e:
             self.reply(400, {"error": str(e)})
         except (ValueError, KeyError, TypeError):
@@ -98,6 +113,7 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--claude", default=CLAUDE, help="Claude command to use, which decides the login (default: %(default)s)")
     p.add_argument("--model", default="sonnet")
+    p.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"], help="how deep a pull request review looks (default: %(default)s)")
     p.add_argument("--no-open", action="store_true")
     args = p.parse_args()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)

@@ -5,5 +5,5 @@
   "author": { "name": "alfandysurya" },
   "repository": "https://github.com/alfandysurya/repo-visualizer",
   "license": "MIT",
-  "skills": ["./"]
+  "skills": ["./", "./skills/code-reviewer"]
 }

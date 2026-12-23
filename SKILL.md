@@ -17,7 +17,7 @@ Replace `<skill>` with the folder of this file.
 
 - A run takes 1 to 3 minutes. Run it in the background or with a 10 minute timeout. It prints the page path and opens it.
   Add `--no-open` when the user did not ask to see it now.
-- It explains the last commit, not uncommitted changes. Pull request links do not work; use the branch link.
+- It explains the last commit, not uncommitted changes. For a pull request, use the code-reviewer skill.
 - `--claude claude2` or `--claude claude` picks the login. Without it, the tool uses `claude2` when that command exists.
 - "No start-to-end flow found" is an answer, not a crash. Tell the user the reason and offer `--focus` on one part.
 - "Still wrong" lines name steps whose quoted code was not found. Tell the user which ones.

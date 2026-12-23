@@ -32,6 +32,25 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 - Quoted code is checked against the repo. A flow that the code does not support is dropped.
 - A repo with no start-to-end flow gets a reason, not an invented page.
 
+## Review a pull request
+
+`review.py` turns a Bitbucket pull request into a page of ranked risks.
+
+- **Finds** problems with Claude Code's own `/code-review`.
+- **Tests** each one on your computer with fake data, on the code before the pull request, with it, and with the suggested fix.
+- **Ranks** them by how bad and how likely they are.
+- **Shows** each one as a short story in 4 cards, with the proof, the fix and a comment to copy.
+
+```
+python3 review.py https://bitbucket.org/team/repo/pull-requests/12
+```
+
+Or paste the link in the web page of `serve.py`. It needs the Atlassian connector in your Claude login, and an SSH key for
+Bitbucket. If the repo is not on your computer, it asks where to clone it. Nothing is posted to Bitbucket.
+
+Tests run in the macOS sandbox: no network, no home folder, no cloud login. On other systems the page has no tests. Tests are
+Python only, and SQL for BigQuery runs in DuckDB, so small differences are possible.
+
 ## Install as a Claude skill
 
 In Claude Code:
@@ -87,6 +106,7 @@ python3 explain.py --render <name>.json     # rebuild a page, no Claude call
 
 ```
 python3 test_explain.py
+python3 test_review.py
 ```
 
 ## More projects

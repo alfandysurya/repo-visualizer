@@ -103,7 +103,7 @@ def parse_link(text):
         return None
     host, owner, name, rest = m[1], m[2], m[3], unquote(m[4] or "").strip("/")
     if re.match(r"pull(-requests)?/", rest):
-        raise SystemExit("Pull request links do not say which branch to read. Paste the branch link instead.")
+        raise SystemExit("This tool explains a branch. For a Bitbucket pull request, use review.py or paste the link in serve.py.")
     kind, _, ref = rest.partition("/")
     parts = ref.split("/")
     if at := parse_qs(query).get("at"):
@@ -180,10 +180,14 @@ def usable(data, broken):
     return [f for i, f in enumerate(data["flows"]) if i not in broken and sum(s["verified"] for s in f["steps"]) * 2 >= len(f["steps"])]
 
 
-def ask(prompt, src, args, say):
-    cmd = [args.claude, "-p", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "Read,Grep,Glob",
-           "--no-session-persistence", "--model", args.model, "--verbose", "--output-format", "stream-json",
-           "--json-schema", json.dumps(SCHEMA)]
+READ_ONLY = ["--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "Read,Grep,Glob"]
+
+
+def ask(prompt, src, args, say, schema=SCHEMA, flags=READ_ONLY, writing="Writing the flows", first=False):
+    """Run Claude once in the folder src and return its answer in the shape of schema. flags decide what it may use.
+    first: stop at the first answer, for a skill that answers itself. Claude would not see that answer and would run it again."""
+    cmd = [args.claude, "-p", *flags, "--no-session-persistence", *(["--model", args.model] if args.model else []),
+           "--verbose", "--output-format", "stream-json", "--json-schema", json.dumps(schema)]
     with tempfile.TemporaryFile("w+") as err, subprocess.Popen(
             cmd, cwd=src, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True) as p:
         timer = threading.Timer(1200, p.kill)
@@ -201,11 +205,13 @@ def ask(prompt, src, args, say):
                     out = event
                 elif event.get("type") == "assistant":
                     for c in event["message"]["content"]:
+                        if first and c.get("name") == "StructuredOutput" and set(schema["required"]) <= set(c["input"]):
+                            return c["input"]
                         if c.get("type") == "tool_use":
                             i = c["input"]
                             say({"Read": f"Reading {str(i.get('file_path', '')).removeprefix(str(src.resolve()) + '/')}",
                                  "Grep": f"Searching for {i.get('pattern')}", "Glob": f"Listing {i.get('pattern')}"}
-                                .get(c["name"], "Writing the flows"))
+                                .get(c["name"], writing))
         finally:
             timer.cancel()
             p.kill()
