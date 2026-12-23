@@ -23,7 +23,7 @@ def run(job, args):
         if review.parse_pr(args.source):
             job["page"] = "/v/" + review.generate(args, say=job["log"].append).stem
         else:
-            job["page"] = "/r/" + generate(args, say=job["log"].append, reuse=True).stem
+            job["page"] = "/r/" + generate(args, say=job["log"].append).stem
     except review.NeedFolder as e:
         job["error"], job["folder"] = f"{e} Where should I clone it?", True
     except (SystemExit, Exception) as e:

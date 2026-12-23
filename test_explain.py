@@ -1,6 +1,7 @@
 """Run: python3 test_explain.py"""
-import copy, tempfile
+import argparse, copy, subprocess, tempfile
 from pathlib import Path
+import explain
 from explain import check, link_template, only_documents, parse_link, render, usable
 
 step = {"from": "a", "to": "b", "title": "t", "sent": {}, "process": "", "result": {}, "file": "m.py", "quote": "return  a + b", "near": 2}
@@ -60,4 +61,31 @@ for link in ("https://bitbucket.org/org/r/pull-requests/5", "https://github.com/
     except SystemExit:
         continue
     raise AssertionError(link)
+
+# the same commit and focus must show the saved page, anything else must ask Claude again
+with tempfile.TemporaryDirectory() as t:
+    repo, calls = Path(t) / "repo", []
+    repo.mkdir()
+
+    def commit(text):
+        (repo / "m.py").write_text(text)
+        for c in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"]):
+            subprocess.run(["git", *c], cwd=repo, check=True)
+
+    def explain_repo(focus=None, refresh=False):
+        n = len(calls)
+        path = explain.generate(argparse.Namespace(source=str(repo), focus=focus, claude="", model="", refresh=refresh), say=lambda _: None)
+        return path, len(calls) > n
+
+    explain.OUT = Path(t) / "out"
+    explain.ask = lambda *_: calls.append(1) or {**copy.deepcopy(good), "no_flow": "", "summary": ""}
+    commit("return a + b")
+    first, asked = explain_repo()
+    assert asked and explain_repo() == (first, False), "the same commit must reuse the page"
+    long = "a focus that is much longer than forty characters, "
+    assert explain_repo(long + "one")[1] and explain_repo(long + "two")[1], "another focus must not reuse the page"
+    assert not explain_repo(long + "one")[1], "two long focuses must not overwrite each other"
+    assert explain_repo(refresh=True)[1], "--refresh must make a new page"
+    commit("return a + b  # new")
+    assert explain_repo()[1], "a new commit must make a new page"
 print("ok")

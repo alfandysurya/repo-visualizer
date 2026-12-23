@@ -5,7 +5,7 @@
   explain.py <folder | repo link>        read the repo with Claude, write <name>.json and .html, open the page
   explain.py --render <name>.json        rebuild the page only, no Claude call
 """
-import argparse, base64, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, threading, webbrowser
+import argparse, base64, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, threading, webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, unquote
 
@@ -265,18 +265,29 @@ def check(data, src):
     return broken, unproven
 
 
-def generate(args, say=lambda line: print(" ", line, file=sys.stderr), reuse=False):
-    """Explain args.source and save it. Returns the JSON path. reuse: keep an earlier result for the same commit."""
+def saved(repo):
+    """The newest saved result for the same commit and focus, whatever its file name (a branch link and a folder can be the same commit)."""
+    def key(r):
+        return r["link"] or r["name"], r["commit"], r.get("focus", "").lower()
+    for p in sorted(OUT.glob("*.json"), key=lambda p: -p.stat().st_mtime):
+        if key(json.loads(p.read_text())["repo"]) == key(repo):
+            return p
+
+
+def generate(args, say=lambda line: print(" ", line, file=sys.stderr)):
+    """Explain args.source and save it. Returns the JSON path.
+    The same commit and focus give the saved result again, unless args.refresh is set."""
     say("Getting the code")
     with tempfile.TemporaryDirectory() as t:
         src, repo = snapshot(args.source, Path(t))
         focus = " ".join((args.focus or "").split())
-        slug = "-".join(filter(None, (re.sub(r"[^\w.]+", "-", x).strip("-.") for x in (repo["name"], repo["branch"], focus[:40].lower()))))
+        tail = hashlib.sha1(focus.lower().encode()).hexdigest()[:6] if len(focus) > 40 else ""  # so two long focuses get two files
+        slug = "-".join(filter(None, (re.sub(r"[^\w.]+", "-", x).strip("-.") for x in (repo["name"], repo["branch"], focus[:40].lower(), tail))))
         path = OUT / f"{slug or 'repo'}.json"
-        if reuse and path.exists():
-            old = json.loads(path.read_text())["repo"]
-            if (old["commit"], old["link"]) == (repo["commit"], repo["link"]):
-                return path
+        repo["focus"] = focus
+        if not args.refresh and (old := saved(repo)):
+            say("Nothing changed since the saved page, so showing that one. Use --refresh to make a new one.")
+            return old
         if only_documents(src):
             sys.exit(f"No flow to show: {repo['name']} has no code, only documents or no files at all.")
         prompt = PROMPT.replace("{focus}", f"Focus on this: {focus}\n" if focus else "")
@@ -323,6 +334,7 @@ def main():
     p.add_argument("--focus", help='what to explain, e.g. "the checkout flow"')
     p.add_argument("--claude", default=CLAUDE, help="Claude command to use, which decides the login (default: %(default)s)")
     p.add_argument("--model", default="sonnet")
+    p.add_argument("--refresh", action="store_true", help="make a new page even if this commit already has one")
     p.add_argument("--no-open", action="store_true")
     args = p.parse_args()
     if bool(args.source) == bool(args.render):
