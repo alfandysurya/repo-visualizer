@@ -1,4 +1,4 @@
 # Saved pages hold code from the repos they explain. Never commit them.
-out/
+out
 __pycache__/
 .DS_Store

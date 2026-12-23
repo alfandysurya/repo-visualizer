@@ -47,6 +47,8 @@ python3 review.py https://bitbucket.org/team/repo/pull-requests/12
 ```
 
 The same code again shows the saved review. New commits get a new one, and `--refresh` forces one.
+Every review is kept as its own version with a date. `python3 review.py --list` shows them all, and `INDEX.md` in the
+`reviews` folder holds the same list.
 
 Or paste the link in the web page of `serve.py`. It needs the Atlassian connector in your Claude login, and an SSH key for
 Bitbucket. If the repo is not on your computer, it asks where to clone it. Nothing is posted to Bitbucket.

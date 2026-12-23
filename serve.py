@@ -51,9 +51,14 @@ def repos():
 
 
 def reviews():
-    for p in sorted(review.REVIEWS.glob("*.json"), key=lambda p: -p.stat().st_mtime):
-        d = json.loads(p.read_text())
-        yield {"id": p.stem, "title": d["pr"]["title"], "name": f"{d['pr']['repo']} #{d['pr']['number']}", "commit": d["pr"]["commit"],
+    """The newest review of each pull request. Its page links to the older versions."""
+    seen = set()
+    for p, d in review.history():
+        key = d["pr"]["url"]
+        if key in seen:
+            continue
+        seen.add(key)
+        yield {"id": p.stem, "title": d["pr"]["title"], "name": f"{d['pr']['repo']} #{d['pr']['number']}", "when": review.when(d), "version": d["version"],
                "levels": [r["level"] for r in d["risks"] if r["proof"] != "not_shown" and r["new"] != "no"]}
 
 
@@ -84,7 +89,9 @@ class Handler(BaseHTTPRequestHandler):
         if (m := re.fullmatch(r"/r/([\w.-]+)", path)) and (file := OUT / f"{m[1]}.json").is_file():
             return self.reply(200, render({**json.loads(file.read_text()), "home": True}), "text/html")
         if (m := re.fullmatch(r"/v/([\w.-]+)", path)) and (file := review.REVIEWS / f"{m[1]}.json").is_file():
-            return self.reply(200, review.page(json.loads(file.read_text()), home=True), "text/html")
+            d = json.loads(file.read_text())
+            versions = [{"id": p.stem, "version": v["version"], "when": review.when(v)} for p, v in review.history(*(d["pr"][k] for k in ("owner", "repo", "number")))]
+            return self.reply(200, review.page(d, home=True, versions=versions), "text/html")
         if (m := re.fullmatch(r"/api/jobs/(\w+)", path)) and (j := JOBS.get(m[1])):
             return self.reply(200, {k: j[k] for k in ("log", "page", "error", "folder")} | {"seconds": int(time.time() - j["start"])})
         self.reply(404, {"error": "Not found. If the explainer was restarted, paste the link again."})

@@ -35,21 +35,26 @@ asked = fix_prompt(pr, {3: {**risk, "assumes": "it rains"}})
 assert "--test --risk 3" in asked and "only if: it rains" in asked and asked.count("```") == 2
 assert "--test" not in fix_prompt(pr, {1: {**risk, "proof": "untested"}}), "no command without a test that works"
 assert list(to_fix([{**risk, "new": "no"}, risk, {**risk, "proof": "not_shown"}])) == [2], "fix all keeps the numbers of the page"
-assert "</script><b>" not in page({"pr": pr, "risks": [{**risk, "title": "</script><b>"}]})
+assert "</script><b>" not in page({"version": 1, "saved_at": "2026-01-02T03:04:05+07:00", "pr": pr, "risks": [{**risk, "title": "</script><b>"}]})
 
 with tempfile.TemporaryDirectory() as t:
-    real, review.REVIEWS = (review.git, review.REVIEWS), Path(t)
+    real, review.REVIEWS = (review.git, review.REVIEWS), Path(t) / "reviews"
     review.git = lambda *a, **k: remote
     find = lambda number=1: review.saved_review("o", "r", number, None)
+    new = lambda commit, title="T": review.save({"pr": {**pr, "owner": "o", "number": 1, "title": "x", "commit": commit}, "risks": [{**risk, "title": title}]})
     remote = "aaaaaaaa11\trefs/heads/b"
     assert find() is None
-    for c in ("aaaaaaaa", "bbbbbbbb"):
-        (Path(t) / f"o-r-pr1-{c}.json").write_text(json.dumps({"pr": {"source_branch": "b"}}))
-    assert find().stem.endswith("aaaaaaaa") and find(11) is None, "the same code gets its saved review"
+    first, second, third = new("aaaaaaaa", "Old"), new("aaaaaaaa"), new("bbbbbbbb")
+    assert len({first, second, third}) == 3 and json.loads(first.read_text())["risks"][0]["title"] == "Old", "a review is never replaced"
+    assert find() == second and find(11) is None, "the same code gets its newest saved review"
     remote = "cccccccc11\trefs/heads/b"
     assert find() is None, "new commits need a new review"
     remote = ""
-    assert find() is not None, "a merged pull request keeps its last review"
+    assert find() == third, "a merged pull request keeps its last review"
+    index = (review.REVIEWS / "INDEX.md").read_text()
+    assert index.index("version 3") < index.index("version 2") < index.index("version 1") and "Old (m.py:2)" in index
+    link = "https://bitbucket.org/o/r/pull-requests/1"
+    assert review.last_review(link)["version"] == 3 and review.last_review(link, 1)["risks"][0]["title"] == "Old"
     review.git, review.REVIEWS = real
 
 with tempfile.TemporaryDirectory() as t:

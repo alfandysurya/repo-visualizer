@@ -66,7 +66,8 @@ const STEPS = [['start', 'var(--trigger)', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18
 let now = 0, tab = '';
 
 $('home').hidden = !D.home; $('name').textContent = D.pr.title;
-$('about').append(`By ${D.pr.author}. `, el('a', { href: D.pr.url, target: '_blank', rel: 'noopener', textContent: `Pull request ${D.pr.number}` }));
+$('about').append(`By ${D.pr.author}. `, el('a', { href: D.pr.url, target: '_blank', rel: 'noopener', textContent: `Pull request ${D.pr.number}` }), el('br'), `Reviewed ${D.when}, version ${D.version}`);
+{ const old = (D.versions || []).filter(v => v.version !== D.version); if (old.length) $('about').append(el('br'), 'Other versions: ', ...old.flatMap((v, i) => [i ? ', ' : '', el('a', { href: '/v/' + encodeURIComponent(v.id), title: v.when, textContent: v.version })])); }
 // The answer first. A problem that was there before, or that the test could not show, does not count. The same number stays with a risk everywhere.
 const all = R.map((r, i) => [r, i]), hidden = r => r.proof === 'not_shown', fresh = all.filter(([r]) => !hidden(r) && r.new !== 'no');
 { const count = l => fresh.filter(([r]) => r.level === l).length, [h, m, l] = ['high', 'medium', 'low'].map(count), n = (k, w) => `${k} ${w} risk${k > 1 ? 's' : ''}`;

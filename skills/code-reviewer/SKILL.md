@@ -12,8 +12,9 @@ Replace `<tool>` with that folder (resolve links first: `realpath` of this file'
 |---|---|
 | Review a pull request | `python3 <tool>/review.py <pull request link>` |
 | Look deeper | add `--effort high --refresh` |
-| Replace a saved review | add `--refresh`, only when the user asks for a new review |
+| Review the same code again | add `--refresh`, only when the user asks for a new review |
 | Page where the user pastes links | `python3 <tool>/serve.py` in the background, then give the user http://localhost:8765 |
+| See earlier reviews | `python3 <tool>/review.py --list`, no Claude call. Read this first when the user refers to a review |
 | Fix what a review found | `python3 <tool>/review.py <pull request link> --fix`, add `--risk 2` for one risk. It prints the prompt to follow |
 | Check a fix | `python3 <tool>/review.py <pull request link> --test --risk 2 --folder <repo folder>` |
 | Rebuild a saved page after a template change | `python3 <tool>/review.py --render <name>.json` |
@@ -22,6 +23,8 @@ Replace `<tool>` with that folder (resolve links first: `realpath` of this file'
 - A run takes about 5 to 15 minutes. Run it in the background. Add `--no-open` when the user did not ask to see it now.
 - If it says the repo is not on this computer, ask the user where to clone it. Then run again with `--folder <parent folder>`.
 - The Claude login must have the Atlassian connector. `--claude <command>` picks the login.
+- Every review is kept as a new version with its date. The files and `INDEX.md` are in `out/reviews` next to the tool, or in
+  `~/repo-visualizer-pages/reviews`. Risk numbers belong to one version, so add `--version` for an older one.
 - `--fix` and `--test` read the saved review. They need no new review and no Claude call. Work in the user's clone, on the
   branch of the pull request. Ask first when that means switching branches or when there are uncommitted changes.
 - It never posts to Bitbucket. The page has a message to copy. Do not post it yourself unless the user asks.

@@ -37,7 +37,7 @@ ul.list b { font-weight: 900; } ul.list small { color: var(--dim); font-size: 13
 const $ = id => document.getElementById(id), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const D = JSON.parse($('data').textContent);
 $('list').append(...D.repos.map(r => el('li', {}, el('a', { href: '/r/' + encodeURIComponent(r.id) }, el('b', { textContent: r.id }), el('small', { textContent: `${r.flows} flows, commit ${r.commit}` }), el('p', { textContent: r.summary })))));
-$('reviews').append(...D.reviews.map(r => el('li', {}, el('a', { href: '/v/' + encodeURIComponent(r.id) }, el('b', { textContent: r.name }), el('small', { textContent: `commit ${r.commit}` }),
+$('reviews').append(...D.reviews.map(r => el('li', {}, el('a', { href: '/v/' + encodeURIComponent(r.id) }, el('b', { textContent: r.name }), el('small', { textContent: `${r.when}, version ${r.version}` }),
   ...['high', 'medium', 'low'].map(l => [l, r.levels.filter(x => x === l).length]).filter(([, n]) => n).map(([l, n]) => el('span', { className: 'n ' + l, textContent: `${n} ${l}` })), el('p', { textContent: r.title })))));
 if (!D.reviews.length) $('reviews').append(el('li', { className: 'lead', textContent: 'Nothing yet. Paste a pull request link above.' }));
 $('link').oninput = () => { $('focusbox').hidden = $('link').value.includes('/pull-requests/'); $('againbox').hidden = !$('focusbox').hidden; $('folderbox').hidden = true; };
