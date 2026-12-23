@@ -1,0 +1,693 @@
+{
+ "summary": "A free web app for studying Japanese for the JLPT N5 and N4 exams. It teaches in short lessons and decides on which day you see each kanji and word again.",
+ "nodes": [
+  {
+   "id": "learner",
+   "label": "Learner",
+   "detail": "",
+   "description": "The person who is studying Japanese, on a phone or a computer.",
+   "file": "",
+   "kind": "person"
+  },
+  {
+   "id": "review",
+   "label": "Review screen",
+   "detail": "/review/session",
+   "description": "Collects the cards that are due today and runs them as one round.",
+   "file": "src/features/review/ReviewPage.tsx",
+   "kind": "code"
+  },
+  {
+   "id": "lesson",
+   "label": "Lesson screen",
+   "detail": "/lesson/:id",
+   "description": "Opens one lesson of the study path and saves it when it is done.",
+   "file": "src/features/lesson/LessonPage.tsx",
+   "kind": "code"
+  },
+  {
+   "id": "questions",
+   "label": "Question builder",
+   "detail": "buildLesson / buildReviewExercise",
+   "description": "Turns kanji, kana and words into questions, easier or harder depending on how well you know them.",
+   "file": "src/domain/session.ts",
+   "kind": "code"
+  },
+  {
+   "id": "player",
+   "label": "Quiz player",
+   "detail": "SessionPlayer",
+   "description": "Shows the questions one by one, checks answers and asks missed ones again at the end.",
+   "file": "src/features/lesson/SessionPlayer.tsx",
+   "kind": "code"
+  },
+  {
+   "id": "writer",
+   "label": "Progress writer",
+   "detail": "recordReview / completeLesson",
+   "description": "The only place in the app that saves what you have learned.",
+   "file": "src/data/repo.ts",
+   "kind": "code"
+  },
+  {
+   "id": "ladder",
+   "label": "Review schedule",
+   "detail": "ladder",
+   "description": "Decides when a card comes back: after 1, 3, 7 or 30 days.",
+   "file": "src/domain/srs.ts",
+   "kind": "code"
+  },
+  {
+   "id": "db",
+   "label": "On-device database",
+   "detail": "nihongo-dojo (IndexedDB)",
+   "description": "A database inside the browser. It keeps your progress, so the app also works offline.",
+   "file": "src/data/db.ts",
+   "kind": "storage"
+  },
+  {
+   "id": "sync",
+   "label": "Sync engine",
+   "detail": "syncNow()",
+   "description": "Sends saved changes to your account and fetches changes from your other devices.",
+   "file": "src/data/sync.ts",
+   "kind": "code"
+  },
+  {
+   "id": "cloud",
+   "label": "Supabase",
+   "detail": "push_rows(rows jsonb)",
+   "description": "The online database that holds a copy of your progress, when you are signed in.",
+   "file": "supabase/migrations/0001_init.sql",
+   "kind": "external"
+  }
+ ],
+ "flows": [
+  {
+   "name": "Review a due card",
+   "trigger": "A signed-in learner opens today's reviews.",
+   "outcome": "The card moves up one level, and the change is saved on the device and in the account.",
+   "final": {
+    "label": "Next review",
+    "example": "水 (water), reading\nlevel:  Strong (stage 3)\npoints: 200\nnext:   in 7 days"
+   },
+   "steps": [
+    {
+     "from": "learner",
+     "to": "review",
+     "title": "Start the review",
+     "changes": false,
+     "sent": {
+      "label": "Page opened",
+      "example": "/review/session"
+     },
+     "process": "The app opens the review screen. Without a tag or picked cards in the link, it is a normal review of everything that is due.",
+     "result": {
+      "label": "Normal review",
+      "example": "tag:    none\npicked: none"
+     },
+     "file": "src/App.tsx",
+     "quote": "<Route path=\"/review/session\" element={<ReviewPage />} />",
+     "near": 50,
+     "verified": true,
+     "line": 50,
+     "snippet": {
+      "start": 47,
+      "lines": [
+       "          <Route path=\"/level-test/:level\" element={<LevelTestPage />} />",
+       "          <Route path=\"/exam/:level/:exam/:part\" element={<ExamPartPage />} />",
+       "          <Route path=\"/mini/:itemId\" element={<MiniLessonPage />} />",
+       "          <Route path=\"/review/session\" element={<ReviewPage />} />",
+       "          <Route path=\"/practice\" element={<PracticePage />} />",
+       "          <Route path=\"/writing\" element={<WritingPage />} />",
+       "          <Route path=\"/flashcards\" element={<FlashcardsPage />} />",
+       "          <Route path=\"/kana/placement\" element={<Placement />} />",
+       "          <Route path=\"/kana/speed\" element={<SpeedTap />} />"
+      ]
+     }
+    },
+    {
+     "from": "review",
+     "to": "db",
+     "title": "Look up due cards",
+     "changes": false,
+     "sent": {
+      "label": "Today's limit",
+      "example": "dueAt <= end of today"
+     },
+     "process": "Finds every card with a due date of today or earlier. Cards whose item was removed from the course are left out, and so are writing cards when writing is turned off.",
+     "result": {
+      "label": "Due cards",
+      "example": "[{ \"id\": \"kanji:水#reading\",\n   \"stage\": 2,\n   \"points\": 100 }, …]"
+     },
+     "file": "src/data/queries.ts",
+     "quote": "return useLiveQuery(() => db.cards.where('dueAt').belowOrEqual(dueCutoff(now)).filter((c) => !c.orphaned && isServed(c, writing)).toArray(), [now, writing]);",
+     "near": 32,
+     "verified": true,
+     "line": 32,
+     "snippet": {
+      "start": 29,
+      "lines": [
+       "}",
+       "export function useDueCards(now: number): Card[] | undefined {",
+       "  const writing = writingPref.use();",
+       "  return useLiveQuery(() => db.cards.where('dueAt').belowOrEqual(dueCutoff(now)).filter((c) => !c.orphaned && isServed(c, writing)).toArray(), [now, writing]);",
+       "}",
+       "export function useLessons(): Map<string, LessonRow> | undefined {",
+       "  const rows = useLiveQuery(() => db.lessons.toArray(), []);",
+       "  return useMemo(() => (rows ? new Map(rows.map((l) => [l.lessonId, l])) : undefined), [rows]);",
+       "}"
+      ]
+     }
+    },
+    {
+     "from": "review",
+     "to": "questions",
+     "title": "Make a question per card",
+     "changes": false,
+     "sent": {
+      "label": "Most overdue cards",
+      "example": "kanji:水#reading, stage 2\n… up to 20 cards"
+     },
+     "process": "Builds one question for each card. New cards get a choice of answers. From stage 2, a reading card must be typed.",
+     "result": {
+      "label": "Typing question",
+      "example": "type:     reading\nprompt:   水\naccepted: すい, みず"
+     },
+     "file": "src/features/review/ReviewPage.tsx",
+     "quote": "const e = buildReviewExercise(c, env.ctx, rng);",
+     "near": 64,
+     "verified": true,
+     "line": 64,
+     "snippet": {
+      "start": 61,
+      "lines": [
+       "      return;",
+       "    }",
+       "    for (const c of orderDue(filtered, now, SRS.reviewRoundSize)) {",
+       "      const e = buildReviewExercise(c, env.ctx, rng);",
+       "      if (e) {",
+       "        exercises.push(e);",
+       "        cards.set(c.id, c);",
+       "      }",
+       "    }"
+      ]
+     }
+    },
+    {
+     "from": "review",
+     "to": "player",
+     "title": "Run the round",
+     "changes": false,
+     "sent": {
+      "label": "Review questions",
+      "example": "exercises: [reading 水, …]"
+     },
+     "process": "Puts the questions in a queue and shows the first one, with the number of cards that are left.",
+     "result": {
+      "label": "Question on screen",
+      "example": "水\nType the reading"
+     },
+     "file": "src/features/lesson/SessionPlayer.tsx",
+     "quote": "const [queue, setQueue] = useState<Exercise[]>(exercises);",
+     "near": 87,
+     "verified": true,
+     "line": 87,
+     "snippet": {
+      "start": 84,
+      "lines": [
+       "const hasJa = (s: string) => /[぀-ヿ一-鿿]/.test(s);",
+       "",
+       "export function SessionPlayer({ exercises, env, onAnswer, onFirstTry, onFinish, onQuit, onContinue, continueLabel = 'Continue', continueVariant, summaryTitle, summaryNote, headerRight, quitNote = 'You",
+       "  const [queue, setQueue] = useState<Exercise[]>(exercises);",
+       "  const [index, setIndex] = useState(0);",
+       "  const [phase, setPhase] = useState<Phase>('question');",
+       "  const [attempt, setAttempt] = useState(0);",
+       "  const [last, setLast] = useState<ExerciseResult | null>(null);",
+       "  const [canCheck, setCanCheck] = useState(false);"
+      ]
+     }
+    },
+    {
+     "from": "learner",
+     "to": "player",
+     "title": "Type the answer",
+     "changes": false,
+     "sent": {
+      "label": "Typed answer",
+      "example": "mizu  →  みず"
+     },
+     "process": "Compares the reading with the accepted ones. A near miss, such as a wrong long vowel, gets one hint first. A wrong answer is asked again at the end of the round.",
+     "result": {
+      "label": "Checked answer",
+      "example": "correct:  true\ngiven:    みず\nexpected: すい"
+     },
+     "file": "src/domain/grading.ts",
+     "quote": "if (acc.includes(g)) return 'right';",
+     "near": 35,
+     "verified": true,
+     "line": 35,
+     "snippet": {
+      "start": 32,
+      "lines": [
+       "  const g = normReading(given);",
+       "  if (!g) return 'wrong';",
+       "  const acc = accepted.map(normReading);",
+       "  if (acc.includes(g)) return 'right';",
+       "  if (otherReadings.map(normReading).includes(g)) return 'soft-other';",
+       "  const sg = skeleton(g);",
+       "  if (acc.some((a) => skeleton(a) === sg)) return 'soft-near';",
+       "  return 'wrong';",
+       "}"
+      ]
+     }
+    },
+    {
+     "from": "player",
+     "to": "writer",
+     "title": "Record the review",
+     "changes": false,
+     "sent": {
+      "label": "First answer",
+      "example": "{ \"cardId\": \"kanji:水#reading\",\n  \"correct\": true,\n  \"given\": \"みず\" }"
+     },
+     "process": "Only the first answer for each card in a round counts. The save runs as one transaction, so it is stored completely or not at all.",
+     "result": {
+      "label": "Started save",
+      "example": "recordReview(card, answer, now)"
+     },
+     "file": "src/features/review/ReviewPage.tsx",
+     "quote": "if (card) void recordReview(card, { cardId: card.id, correct: r.correct, given: r.given, expected: r.expected, ms }, Date.now());",
+     "near": 88,
+     "verified": true,
+     "line": 88,
+     "snippet": {
+      "start": 85,
+      "lines": [
+       "        return;",
+       "      }",
+       "      const card = ex.cardId ? round?.cards.get(ex.cardId) : undefined;",
+       "      if (card) void recordReview(card, { cardId: card.id, correct: r.correct, given: r.given, expected: r.expected, ms }, Date.now());",
+       "    },",
+       "    [round, picked, examItems, cardMap],",
+       "  );",
+       "  const onFirstTry = useCallback((ex: Exercise, correct: boolean) => {",
+       "    practised.current.set(ex.itemId, (practised.current.get(ex.itemId) ?? true) && correct);"
+      ]
+     }
+    },
+    {
+     "from": "writer",
+     "to": "ladder",
+     "title": "Pick the next date",
+     "changes": false,
+     "sent": {
+      "label": "Card and answer",
+      "example": "stage: 2, points: 100\ncorrect: true"
+     },
+     "process": "A right answer adds 100 points, which is one level, and sets a longer wait. A wrong answer takes 30 points and brings the card back tomorrow.",
+     "result": {
+      "label": "Updated card",
+      "example": "stage:  3\npoints: 200\ndue:    in 7 days"
+     },
+     "file": "src/data/repo.ts",
+     "quote": "const next = await ctx.put('cards', ladder.answer(card, a.correct, now));",
+     "near": 183,
+     "verified": true,
+     "line": 183,
+     "snippet": {
+      "start": 180,
+      "lines": [
+       "/** First-in-session review answer: scheduler.answer, answers log, activity (reviews, reviewsCorrect). */",
+       "export async function recordReview(card: Card, a: AnswerInput, now: number): Promise<Card> {",
+       "  return writeTx(async (ctx) => {",
+       "    const next = await ctx.put('cards', ladder.answer(card, a.correct, now));",
+       "    ratingBase.set(card.id, { card: next, at: now, ...(a.correct ? {} : { missedFrom: card.stage, missedPoints: pointsOf(card) }) });",
+       "    await logAnswers(ctx, [a], now, 'review', { delta: next.lastDelta ?? 0, shield: Boolean(next.lastShield) });",
+       "    await bumpActivity(ctx, now, {",
+       "      reviews: 1, reviewsCorrect: a.correct ? 1 : 0, answered: 1, correct: a.correct ? 1 : 0,",
+       "    });"
+      ]
+     }
+    },
+    {
+     "from": "writer",
+     "to": "db",
+     "title": "Save the new schedule",
+     "changes": true,
+     "sent": {
+      "label": "Changed rows",
+      "example": "cards:    kanji:水#reading\nanswers:  1 new row\nactivity: reviews +1"
+     },
+     "process": "Saves the card, the answer and today's count. Every saved row is also put on a waiting list called the outbox.",
+     "result": {
+      "label": "Outbox entries",
+      "example": "cards    kanji:水#reading\nanswers  <answer id>\nactivity <date>:<device id>"
+     },
+     "file": "src/data/db.ts",
+     "quote": "await db.outbox.put({ table, key: keyOf(table, stamped) });",
+     "near": 108,
+     "verified": true,
+     "line": 108,
+     "snippet": {
+      "start": 105,
+      "lines": [
+       "      async put<R extends object>(table: SyncedTable, row: R): Promise<R> {",
+       "        const stamped = { ...row, updatedAt: stamp } as R;",
+       "        await db.syncedTable(table).put(stamped as unknown as Record<string, unknown>);",
+       "        await db.outbox.put({ table, key: keyOf(table, stamped) });",
+       "        return stamped;",
+       "      },",
+       "    };",
+       "    return fn(ctx);",
+       "  });"
+      ]
+     }
+    },
+    {
+     "from": "db",
+     "to": "sync",
+     "title": "Pick up waiting changes",
+     "changes": false,
+     "sent": {
+      "label": "Outbox",
+      "example": "3 entries"
+     },
+     "process": "Sync runs when you leave the app, when you are online again, and every 5 minutes. It reads up to 500 waiting changes at a time.",
+     "result": {
+      "label": "Rows to send",
+      "example": "[{ \"tbl\": \"cards\",\n   \"key\": \"kanji:水#reading\",\n   \"data\": { \"stage\": 3 } }, …]"
+     },
+     "file": "src/data/sync.ts",
+     "quote": "const entries = await db.outbox.limit(BATCH).toArray();",
+     "near": 98,
+     "verified": true,
+     "line": 98,
+     "snippet": {
+      "start": 95,
+      "lines": [
+       "async function pushAll(sb: NonNullable<typeof supabase>): Promise<'ok' | 'reset'> {",
+       "  for (;;) {",
+       "    const local = await ensureLocal();",
+       "    const entries = await db.outbox.limit(BATCH).toArray();",
+       "    if (!entries.length) return 'ok';",
+       "    const sent: { table: SyncedTable; key: string; updatedAt: number }[] = [];",
+       "    const payload: ServerRow[] = [];",
+       "    const dead: [string, string][] = [];",
+       "    for (const e of entries) {"
+      ]
+     }
+    },
+    {
+     "from": "sync",
+     "to": "cloud",
+     "title": "Copy to the account",
+     "changes": true,
+     "sent": {
+      "label": "Changed rows",
+      "example": "push_rows: 3 rows"
+     },
+     "process": "The server keeps the newest version of each row. If it already has a newer one, it sends that back and the device merges it. Without a sign-in this step is skipped.",
+     "result": {
+      "label": "Server answer",
+      "example": "{ \"rejected\": [],\n  \"generation\": 0 }"
+     },
+     "file": "src/data/sync.ts",
+     "quote": "const { data, error } = await sb.rpc('push_rows', { rows: payload });",
+     "near": 111,
+     "verified": true,
+     "line": 111,
+     "snippet": {
+      "start": 108,
+      "lines": [
+       "    }",
+       "    if (dead.length) await db.outbox.bulkDelete(dead);",
+       "    if (!payload.length) continue;",
+       "    const { data, error } = await sb.rpc('push_rows', { rows: payload });",
+       "    if (error) throw error;",
+       "    const res = data as PushResult;",
+       "    if (res.generation > local.generation) { await resetLocalToGeneration(res.generation); return 'reset'; }",
+       "    await patchLocal({ lastServerMs: Math.max(local.lastServerMs, Number(res.server_ms) || 0) });",
+       "    if (res.rejected?.length) await applyRemote(res.rejected);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Finish a kanji lesson",
+   "trigger": "A learner opens the first kanji lesson on the study path.",
+   "outcome": "The lesson is done, and its three kanji come back for review tomorrow.",
+   "final": {
+    "label": "Finished lesson",
+    "example": "日 一 国: complete\nXP: +19\nFirst review: tomorrow"
+   },
+   "steps": [
+    {
+     "from": "learner",
+     "to": "lesson",
+     "title": "Open the lesson",
+     "changes": false,
+     "sent": {
+      "label": "Lesson",
+      "example": "日 一 国\nid: lesson:n5:2001"
+     },
+     "process": "Finds the lesson and checks how many new items you already met today. Over the daily limit, it suggests a review instead.",
+     "result": {
+      "label": "Lesson to build",
+      "example": "new items: 日, 一, 国"
+     },
+     "file": "src/features/lesson/LessonPage.tsx",
+     "quote": "const lesson = env?.content.lessonById.get(id);",
+     "near": 30,
+     "verified": true,
+     "line": 30,
+     "snippet": {
+      "start": 27,
+      "lines": [
+       "  const [failed, setFailed] = useState(false); // the last attempt left the next lesson locked",
+       "  const done = useDoneLessons();",
+       "",
+       "  const lesson = env?.content.lessonById.get(id);",
+       "  // A lesson you have finished before, or are trying again, has nothing new in it for the daily limit.",
+       "  const gated = !!lesson && !!today && !!done && !done.has(id) && attempt === 0 && today.newToday + lesson.newItemIds.length > settings.newPerDay && !override && !exercises;",
+       "",
+       "  useEffect(() => {",
+       "    if (!env || !lesson || !today || !done || gated || exercises) return;"
+      ]
+     }
+    },
+    {
+     "from": "lesson",
+     "to": "questions",
+     "title": "Build the exercises",
+     "changes": false,
+     "sent": {
+      "label": "New items",
+      "example": "kanji:日, kanji:一, kanji:国"
+     },
+     "process": "Starts with one study card for each new kanji. Then come choices, a matching game and writing, and typing comes last.",
+     "result": {
+      "label": "Exercise list",
+      "example": "3 study cards\n12 exercises\n+ writing, when it is on"
+     },
+     "file": "src/features/lesson/LessonPage.tsx",
+     "quote": "const list = buildLesson(lesson, env.ctx, makeRng(Date.now()));",
+     "near": 37,
+     "verified": true,
+     "line": 37,
+     "snippet": {
+      "start": 34,
+      "lines": [
+       "  useEffect(() => {",
+       "    if (!env || !lesson || !today || !done || gated || exercises) return;",
+       "    try {",
+       "      const list = buildLesson(lesson, env.ctx, makeRng(Date.now()));",
+       "      if (list.length === 0) setError(true);",
+       "      else setExercises(list);",
+       "    } catch {",
+       "      setError(true);",
+       "    }"
+      ]
+     }
+    },
+    {
+     "from": "lesson",
+     "to": "player",
+     "title": "Start the lesson",
+     "changes": false,
+     "sent": {
+      "label": "Exercises",
+      "example": "[intro 日, intro 一, intro 国, …]"
+     },
+     "process": "Shows the exercises one at a time. This is the same quiz player as in reviews.",
+     "result": {
+      "label": "First card",
+      "example": "日: day, sun"
+     },
+     "file": "src/features/lesson/SessionPlayer.tsx",
+     "quote": "const [queue, setQueue] = useState<Exercise[]>(exercises);",
+     "near": 87,
+     "verified": true,
+     "line": 87,
+     "snippet": {
+      "start": 84,
+      "lines": [
+       "const hasJa = (s: string) => /[぀-ヿ一-鿿]/.test(s);",
+       "",
+       "export function SessionPlayer({ exercises, env, onAnswer, onFirstTry, onFinish, onQuit, onContinue, continueLabel = 'Continue', continueVariant, summaryTitle, summaryNote, headerRight, quitNote = 'You",
+       "  const [queue, setQueue] = useState<Exercise[]>(exercises);",
+       "  const [index, setIndex] = useState(0);",
+       "  const [phase, setPhase] = useState<Phase>('question');",
+       "  const [attempt, setAttempt] = useState(0);",
+       "  const [last, setLast] = useState<ExerciseResult | null>(null);",
+       "  const [canCheck, setCanCheck] = useState(false);"
+      ]
+     }
+    },
+    {
+     "from": "learner",
+     "to": "player",
+     "title": "Answer the questions",
+     "changes": false,
+     "sent": {
+      "label": "Answers",
+      "example": "all right on the first try"
+     },
+     "process": "Counts first tries only. Missed questions come back once at the end. Every five right answers in a row are a combo.",
+     "result": {
+      "label": "Lesson result",
+      "example": "accuracy: 1\nperfect:  true\ncombos:   2"
+     },
+     "file": "src/features/lesson/SessionPlayer.tsx",
+     "quote": "const s: SessionStats = { total: ft.length, right, accuracy: ft.length ? right / ft.length : 1, perfect: ft.length > 0 && right === ft.length, combos: countCombos(ft), answers: answers.current };",
+     "near": 118,
+     "verified": true,
+     "line": 118,
+     "snippet": {
+      "start": 115,
+      "lines": [
+       "  const finish = useCallback(async () => {",
+       "    const ft = firstTry.current;",
+       "    const right = ft.filter(Boolean).length;",
+       "    const s: SessionStats = { total: ft.length, right, accuracy: ft.length ? right / ft.length : 1, perfect: ft.length > 0 && right === ft.length, combos: countCombos(ft), answers: answers.current };",
+       "    setStats(s);",
+       "    setPhase('summary');",
+       "    play('complete');",
+       "    try {",
+       "      setInfo((await onFinish(s)) ?? {});"
+      ]
+     }
+    },
+    {
+     "from": "player",
+     "to": "writer",
+     "title": "Hand in the result",
+     "changes": false,
+     "sent": {
+      "label": "Lesson result",
+      "example": "accuracy: 1\nperfect:  true\ncombos:   2"
+     },
+     "process": "Works out the points: 10 for the lesson, 5 for no mistakes and 2 for each combo.",
+     "result": {
+      "label": "Points earned",
+      "example": "10 + 5 + 2 × 2 = 19 XP"
+     },
+     "file": "src/data/repo.ts",
+     "quote": "const earned = lessonXp({ perfect: r.perfect, combos: r.combos, isLevelTest: r.isLevelTest, firstPass });",
+     "near": 132,
+     "verified": true,
+     "line": 132,
+     "snippet": {
+      "start": 129,
+      "lines": [
+       "    const existing = await db.lessons.get(lesson.id);",
+       "    const saveRow = !r.isLevelTest || r.passed !== false;",
+       "    const firstPass = !existing && saveRow;",
+       "    const earned = lessonXp({ perfect: r.perfect, combos: r.combos, isLevelTest: r.isLevelTest, firstPass });",
+       "    const learned = learnedCardIds(await db.cards.where('itemId').anyOf(lesson.newItemIds).toArray());",
+       "    const known = existing ? existing.known : r.alreadyDone || (items.length > 0 && items.every((i) => itemLearned(i, learned)));",
+       "    const introduced = saveRow ? await ensureCardsTx(ctx, items, 1, now) : 0;",
+       "    // The lesson's writing exercise (only built when writing is on and strokes exist) carries the item's write card id.",
+       "    if (saveRow) {"
+      ]
+     }
+    },
+    {
+     "from": "writer",
+     "to": "ladder",
+     "title": "Create review cards",
+     "changes": false,
+     "sent": {
+      "label": "New kanji",
+      "example": "日, 一, 国"
+     },
+     "process": "Makes a meaning card and a reading card for each kanji. A card that already exists is never moved down.",
+     "result": {
+      "label": "Six new cards",
+      "example": "kanji:日#meaning\nkanji:日#reading\n… stage 1, due tomorrow"
+     },
+     "file": "src/data/repo.ts",
+     "quote": "await ctx.put('cards', ladder.introduce(item.id, facet, now, stage));",
+     "near": 105,
+     "verified": true,
+     "line": 105,
+     "snippet": {
+      "start": 102,
+      "lines": [
+       "      const id = cardId(item.id, facet);",
+       "      const have = await db.cards.get(id);",
+       "      if (!have) {",
+       "        await ctx.put('cards', ladder.introduce(item.id, facet, now, stage));",
+       "        created = true;",
+       "      } else if (have.stage < stage) {",
+       "        await ctx.put('cards', ladder.raiseTo(have, stage, now));",
+       "      }",
+       "    }"
+      ]
+     }
+    },
+    {
+     "from": "writer",
+     "to": "db",
+     "title": "Save the lesson",
+     "changes": true,
+     "sent": {
+      "label": "Changed rows",
+      "example": "cards:    6 new\nlessons:  lesson:n5:2001\nactivity: +19 XP"
+     },
+     "process": "Marks the lesson as done, keeping your best score if you did it before. The cards, answers and points are saved in the same transaction.",
+     "result": {
+      "label": "Saved lesson",
+      "example": "{ \"lessonId\": \"lesson:n5:2001\",\n  \"accuracy\": 1,\n  \"perfect\": true }"
+     },
+     "file": "src/data/repo.ts",
+     "quote": "await ctx.put('lessons', {",
+     "near": 142,
+     "verified": true,
+     "line": 142,
+     "snippet": {
+      "start": 139,
+      "lines": [
+       "      await ensureWriteCardsTx(ctx, items.filter((i) => asked.has(cardId(i.id, 'write'))).map((i) => i.id), 1, now);",
+       "    }",
+       "    if (saveRow) {",
+       "      await ctx.put('lessons', {",
+       "        lessonId: lesson.id,",
+       "        completedAt: existing ? Math.min(existing.completedAt, now) : now,",
+       "        accuracy: Math.max(existing?.accuracy ?? 0, r.accuracy),",
+       "        perfect: Boolean(existing?.perfect) || r.perfect,",
+       "        ...(known ? { known } : {}),"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "repo": {
+  "name": "nihongo-dojo",
+  "branch": "",
+  "commit": "6e11a2f1",
+  "link": "https://github.com/alfandysurya/nihongo-dojo/blob/6e11a2f14c6f6c29a6ac28af525b8c7851d27e68/{file}#L{line}"
+ }
+}
