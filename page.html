@@ -80,8 +80,14 @@ body.noside #side { transform: translateX(-320px); opacity: 0; visibility: hidde
 .panel .body { flex: 1; min-height: 0; overflow: auto; padding: 2px 16px 14px; margin: 2px; } .panel.wait .body { opacity: .3; }
 .panel h3 { font-size: 13px; font-weight: 400; color: var(--text-muted); } .panel h4 { margin: 2px 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }
 .panel h3 code { color: var(--text); font-size: 12px; overflow-wrap: anywhere; } .panel p { font-size: 15px; } .panel p.cap { font-size: 13px; }
-pre { font: 400 13px/1.55 var(--mono); background: var(--surface); padding: 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; } dialog pre { background: var(--surface-2); }
-pre.code { white-space: pre; overflow-x: auto; } pre mark { background: var(--accent-soft); color: inherit; font-weight: 600; border-radius: 5px; }
+pre { font: 400 13px/1.55 var(--mono); font-variant-ligatures: none; background: var(--surface); padding: 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; } dialog pre { background: var(--surface-2); }
+/* Code colors: VS Code "Light Modern" and "Dark Modern". The quoted line has a green edge. */
+pre.code, pre.json { background: light-dark(#fff, #1f1f1f); color: light-dark(#3b3b3b, #ccc); }
+pre.code { white-space: pre; overflow-x: auto; padding: 12px 0; } pre.code div { width: max-content; min-width: 100%; } pre.code div > * { display: block; padding: 0 14px 0 0; }
+pre.code mark { background: light-dark(#0000000d, #ffffff08); color: inherit; box-shadow: inset 3px 0 var(--accent-deep); }
+pre.code i { display: inline-block; width: 52px; padding-right: 16px; text-align: right; font-style: normal; color: light-dark(#6e7681, #8b8b8b); user-select: none; -webkit-user-select: none; } pre.code mark i { color: inherit; }
+.t-flow { color: light-dark(#af00db, #c586c0); } .t-word { color: light-dark(#00f, #569cd6); } .t-text { color: light-dark(#a31515, #ce9178); } .t-num { color: light-dark(#096d48, #b5cea8); }
+.t-note { color: light-dark(#008000, #6a9955); } .t-call { color: light-dark(#795e26, #dcdcaa); } .t-type { color: light-dark(#267f99, #4ec9b0); } .t-name { color: light-dark(#001080, #9cdcfe); } .t-key { color: light-dark(#0451a5, #9cdcfe); } .t-tag { color: light-dark(#800000, #569cd6); }
 .cap { font-size: 13px; color: var(--text-muted); margin: 8px 0 4px; overflow-wrap: anywhere; } a { color: inherit; text-underline-offset: 3px; }
 .panel p.effect { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 99px; background: var(--danger-soft); color: var(--danger); font-size: 12px; font-weight: 600; }
 .warn { color: var(--danger); font-weight: 600; }
@@ -319,7 +325,50 @@ function drawHead(si) {
   $('head').replaceChildren(el('h2', {}, el('span', { className: 'num', textContent: s ? si + 1 : '★' }), s ? s.title : `Final result: ${flow.name}`), next);
 }
 const who = (verb, id) => [`${verb} ${byId[id].label} `, ...(byId[id].detail ? [el('code', { textContent: byId[id].detail })] : [])];
-const example = d => !d.example ? [] : [el('p', { className: 'cap', textContent: 'Example values' }), el('pre', { textContent: d.example })];
+/* Code colors. A small reader, not a full parser: it knows comments, text, numbers and words, which is enough for a few lines of code.
+   Returns [kind, text] pairs that join back to exactly the same text. */
+const words = s => new Set(s.split(' '));
+const LANG = {
+  py: { note: '#', flow: 'if elif else for while try except finally with as return yield import from raise break continue pass assert await async match case', word: 'def class lambda and or not in is global nonlocal del None True False self cls' },
+  rb: { note: '#', flow: 'if elsif else unless case when while until for do end begin rescue ensure return yield break next redo retry then raise require require_relative', word: 'def class module and or not in nil true false self super alias' },
+  sh: { note: '#', flow: 'if then elif else fi for while until do done case esac in return exit break continue', word: 'function export local readonly set unset source echo cd true false' },
+  conf: { note: '#', flow: '', word: 'true false null yes no on off' },
+  sql: { note: '--', any: true, flow: '', word: 'select from where join left right inner outer full cross on using group order by having limit offset union all distinct insert into values update set delete create replace alter drop table view index as and or not in is null like between case when then else end with over partition exists primary key foreign references default returning merge matched true false asc desc if begin commit' },
+  c: { note: '//', flow: 'if else for while do switch case default return break continue goto try catch finally throw throws import export from package using await yield defer select range go match loop', word: 'const let var function class extends implements interface enum struct union type typedef namespace module new delete typeof instanceof in of is as this super self static public private protected internal readonly final abstract override virtual async void int long short char float double bool boolean string byte unsigned signed func fn fun def val mut pub impl trait use mod where crate ref move dyn map chan nil null undefined true false None True False object echo' } };
+LANG.rs = LANG.c;
+for (const l of new Set(Object.values(LANG))) { l.flow = words(l.flow); l.word = words(l.word); }
+const EXT = { py: 'py pyi ipynb', rb: 'rb rake', sh: 'sh bash zsh dockerfile makefile mk', conf: 'yaml yml toml ini cfg conf env tf hcl properties r', sql: 'sql', rs: 'rs', markup: 'html htm xml svg vue svelte md' };
+function language(file) { const ext = file.toLowerCase().split('/').pop().split('.').pop(); return Object.keys(EXT).find(k => EXT[k].split(' ').includes(ext)) || 'c'; }
+const TEXT = String.raw`"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'`, NUM = String.raw`\b(?:0[xob][\da-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)\b`;
+const RUST = String.raw`"(?:\\.|[^"\\])*(?:"|$)|'(?:\\[^']+|[^'\\])'`;   // 'a is a name in Rust, not text
+const CLASS = /^[A-Z][A-Za-z\d]*[a-z]/;
+const NOTE = { '#': String.raw`(?<![^\s;])#.*`, '--': String.raw`--.*|/\*[^]*?(?:\*/|$)`, '//': String.raw`//.*|/\*[^]*?(?:\*/|$)` };
+function colors(code, lang) {
+  const out = []; let last = 0;
+  const add = (kind, from, to) => { if (from > last) out.push(['', code.slice(last, from)]); if (to > from) out.push([kind, code.slice(from, to)]); last = Math.max(last, to); };
+  if (lang === 'json') { for (const m of code.matchAll(RegExp(`(${TEXT})(?=(\\s*:)?)|(${NUM})|\\b(?:true|false|null)\\b`, 'gi'))) add(m[1] ? m[2] ? 'key' : 'text' : m[3] ? 'num' : 'word', m.index, m.index + m[0].length); }
+  else if (lang === 'markup') { for (const m of code.matchAll(/<!--[^]*?(?:-->|$)|(<\/?)([\w:.-]+)((?:"[^"]*"|'[^']*'|[^<>"'])*)/g)) {
+    if (!m[1]) { add('note', m.index, m.index + m[0].length); continue; }
+    let i = m.index + m[1].length; add('tag', i, i += m[2].length);
+    for (const a of m[3].matchAll(/"[^"]*"|'[^']*'|[^\s=\/"'?]+/g)) add(/^["']/.test(a[0]) ? 'text' : 'name', i + a.index, i + a.index + a[0].length); } }
+  else { const L = LANG[lang];
+    // The few lines can start inside a long comment or text that began above them.
+    const end = lang === 'py' ? code.search(/"""|'''/) : code.indexOf('*/'), before = code.slice(0, Math.max(0, end)), row = before.slice(before.lastIndexOf('\n') + 1), above = before.slice(0, before.length - row.length).trim();
+    if (end >= 0 && (lang === 'py' ? !/[=(,\[]\s*[rbfu]*$|return\s+$/i.test(row) && (row.trim() || above && !/:$/.test(above)) && !/^\s*[rbfu]{1,2}$/i.test(row) : L.note !== '#' && !before.includes('/*'))) add(lang === 'py' ? 'text' : 'note', 0, end + (lang === 'py' ? 3 : 2));
+    const start = last, long = lang === 'py' ? String.raw`[rbfu]{0,2}(?:"""[^]*?(?:"""|$)|'''[^]*?(?:'''|$))|[rbfu]{0,2}` : lang === 'c' ? '`(?:\\\\.|[^`\\\\])*(?:`|$)|' : '';
+    for (const m of code.slice(start).matchAll(RegExp(`(${NOTE[L.note]})|(${long}(?:${lang === 'rs' ? RUST : TEXT}))|(${NUM})|(${lang === 'conf' ? String.raw`[a-z_][\w.-]*` : String.raw`[@#]?[a-z_$][\w$]*`})`, 'gi'))) { const w = m[4], i = start + m.index, j = i + m[0].length, id = L.any ? w?.toLowerCase() : w;
+      const kind = m[1] ? 'note' : m[2] ? 'text' : m[3] ? 'num' : lang === 'conf' && /^\s*(- )?$/.test(code.slice(code.lastIndexOf('\n', i - 1) + 1, i)) && /^\s*[:=]/.test(code.slice(j)) ? 'tag'
+        : L.flow.has(id) ? 'flow' : L.word.has(id) ? 'word' : /^@/.test(w) ? 'call' : (lang === 'py' || /\b(class|new|struct|interface|enum|trait|impl)\s+$/.test(code.slice(0, i))) && CLASS.test(w) ? 'type'
+        : /^\s*\(/.test(code.slice(j, j + 9)) ? 'call' : CLASS.test(w) ? 'type' : lang === 'conf' ? '' : 'name';
+      add(kind, i, j); } }
+  add('', code.length, code.length); return out;
+}
+/* The same, cut into lines of page elements */
+function colorLines(code, lang) { const lines = [[]];
+  for (const [kind, text] of colors(code, lang)) text.split('\n').forEach((t, i) => { if (i) lines.push([]); if (t) lines.at(-1).push(kind ? el('span', { className: 't-' + kind, textContent: t }) : t); });
+  return lines; }
+const isJson = t => /^\s*[{[]/.test(t) && /"\s*:|^\s*\[/.test(t);
+const example = d => !d.example ? [] : [el('p', { className: 'cap', textContent: 'Example values' }), isJson(d.example) ? el('pre', { className: 'json' }, ...colorLines(d.example, 'json').flatMap((l, i) => i ? ['\n', ...l] : l)) : el('pre', { textContent: d.example })];
 function showNode(n) {
   pause();
   $('info').replaceChildren(el('h2', { textContent: n.label }), el('p', { className: 'cap', textContent: KIND[n.kind][0] }), el('p', { textContent: n.description }),
@@ -332,8 +381,8 @@ function drawPanels(si) {
   if (!s) return $('panels').replaceChildren(
     panel('Input', flow.steps[0].from, 'What started it', flow.trigger, ...example(flow.steps[0].sent)), panel('Output', flow.steps.at(-1).to, flow.final.label ? `What came out: ${flow.final.label}` : 'What came out', flow.outcome, ...example(flow.final)));
   const code = [];
-  if (s.verified) { const pre = el('pre', { className: 'code', tabIndex: 0 });
-    s.snippet.lines.forEach((l, i) => { const n = s.snippet.start + i, t = `${String(n).padStart(4)}  ${l}\n`; pre.append(n === s.line ? el('mark', { textContent: t }) : t); });
+  if (s.verified) { const pre = el('pre', { className: 'code', tabIndex: 0 }, el('div', {}, ...colorLines(s.snippet.lines.join('\n').replaceAll('\t', '    '), language(s.file)).map((l, i) => { const n = s.snippet.start + i;
+      return el(n === s.line ? 'mark' : 'span', {}, el('i', { textContent: n }), ...(l.length ? l : ['\u200b'])); })));
     code.push(el('p', { className: 'cap' }, 'Code: ', source(s.file, s.line)), pre);
   } else code.push(el('p', { className: 'cap warn', textContent: 'Not confirmed: the cited code line was not found in the repo.' }));
   $('panels').replaceChildren(panel('Input', s.from, who('Sent by', s.from), s.sent.label, ...example(s.sent)),
