@@ -34,6 +34,20 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 - Quoted code is checked against the repo. A flow that the code does not support is dropped.
 - A repo with no start-to-end flow gets a reason, not an invented page.
 
+## Why it uses Claude
+
+<p align="center">
+  <img src="docs/with-and-without-claude.png" alt="This repo explained twice, stopped at the same line of code. Without Claude: 27 steps named after functions. With Claude: 8 steps in plain words." width="820">
+</p>
+
+This repo explained twice, stopped at the same line of code:
+
+- **Without Claude:** 27 steps, most of them named after functions, such as "generate calls check". You get a map of the code.
+- **With Claude:** 8 steps in plain words, from pasting a link to the finished page, with example values going in and out.
+
+The left side comes from a rough test script that is not part of this tool. The tool needs Claude to explain a repo.
+The right side is the saved example in `site/examples`, also written by Claude.
+
 ## Install as a Claude skill
 
 In Claude Code:
