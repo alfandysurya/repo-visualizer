@@ -34,19 +34,23 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 - Quoted code is checked against the repo. A flow that the code does not support is dropped.
 - A repo with no start-to-end flow gets a reason, not an invented page.
 
-## Why it uses Claude
+## With or without Claude
 
 <p align="center">
-  <img src="docs/with-and-without-claude.png" alt="This repo explained twice, stopped at the same line of code. Without Claude: 27 steps named after functions. With Claude: 8 steps in plain words." width="820">
+  <img src="docs/with-and-without-claude.png" alt="This repo explained twice, stopped at the same line of code. Without Claude: steps named after functions. With Claude: steps in plain words." width="820">
 </p>
 
-This repo explained twice, stopped at the same line of code:
+Claude is the default, and gives the better explanation. Without it, you still get a map of the code.
 
-- **Without Claude:** 27 steps, most of them named after functions, such as "generate calls check". You get a map of the code.
-- **With Claude:** 8 steps in plain words, from pasting a link to the finished page, with example values going in and out.
+| | With Claude | Without Claude (`--no-llm`) |
+|---|---|---|
+| **Repos** | Any language | Python only |
+| **Steps** | Plain words | Function names, and the comments in the code |
+| **Values** | Made-up examples, followed from start to end | Pieces of the code |
+| **Time** | 1 to 3 minutes | Seconds |
+| **Your code** | Read by Claude, with your account | Stays on this computer |
 
-The left side comes from a rough test script that is not part of this tool. The tool needs Claude to explain a repo.
-The right side is the saved example in `site/examples`, also written by Claude.
+The picture shows this repo both ways, stopped at the same line. The right side is the saved example in `site/examples`, written by Claude.
 
 ## Install as a Claude skill
 
@@ -68,7 +72,7 @@ Then ask Claude Code: "explain this repo", with a link or inside the repo folder
 ## Needs
 
 - Python 3.12 or newer, and git
-- [Claude Code](https://claude.com/claude-code), logged in
+- [Claude Code](https://claude.com/claude-code), logged in. Not needed for `--no-llm`
 - Read access to the repo you want to explain (Bitbucket uses your SSH key)
 
 ## Use without the skill
@@ -78,6 +82,7 @@ python3 serve.py
 ```
 
 Your browser opens. Paste a Bitbucket or GitHub link. A new page takes about 1 to 3 minutes and uses your Claude account.
+Without Claude Code on this computer, the page offers "From code only" instead.
 The same commit with the same focus reuses the saved page.
 
 `--claude <command>` picks the Claude command, and so the login. The default is `claude2` if you have it, otherwise `claude`.
@@ -87,6 +92,7 @@ Without the web page:
 ```
 python3 explain.py <folder or link>
 python3 explain.py <folder or link> --focus "the checkout flow"
+python3 explain.py <folder or link> --no-llm   # Python repos, no Claude call
 python3 explain.py --render <name>.json     # rebuild a page, no Claude call
 ```
 
@@ -95,6 +101,8 @@ python3 explain.py --render <name>.json     # rebuild a page, no Claude call
 - It shows a few main flows, not all of them. Use `--focus` for one part of a big repo.
 - A repo with no start-to-end flow gets a reason instead of a page. Name one part in the focus to explain it anyway.
 - Claude writes the explanation. The tool checks that quoted code exists, not that the explanation is right.
+- Without Claude, it finds web routes (Flask, FastAPI, Django), commands and scripts, and follows calls it can identify for certain.
+  The rest is left out, so a flow can have gaps. The focus must be a word from a function, file or address, not an idea.
 - `serve.py` has no login. Only this computer can open it. Do not put it on a network as it is.
 - Pages are saved in `~/repo-visualizer-pages`, or in `out/` next to the tool if you create that folder. They contain code
   from the repo they explain. Share a page only with people who may see that code.

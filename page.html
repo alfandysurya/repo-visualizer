@@ -18,6 +18,7 @@ body.noside #side { transform: translateX(-320px); opacity: 0; visibility: hidde
 #controls, #panels { transition: left var(--time-3) var(--ease-out), right var(--time-3) var(--ease-out); }
 #side nav { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 12px; }
 #side header { padding: 7px 10px 4px 54px; } #side header .folder { min-height: 46px; padding-left: 4px; }
+.made { flex: none; width: fit-content; margin: 0 0 8px 18px; padding: 2px 10px; border-radius: 99px; background: var(--surface-3); color: var(--text-soft); font-size: 12.5px; font-weight: 500; letter-spacing: 0; } #show:has(.made) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; } #show .made { margin: 0 0 0 -4px; padding: 0 8px; white-space: nowrap; }
 #side h2 { font-size: 13px; font-weight: 500; color: var(--text-muted); padding: 0 8px 4px; }
 #home { font-size: 14px; font-weight: 500; padding: 0 18px 8px; }
 #name { font-size: 18px; font-weight: 600; letter-spacing: -.025em; overflow-wrap: anywhere; }
@@ -439,7 +440,8 @@ function colorLines(code, lang) { const lines = [[]];
   for (const [kind, text] of colors(code, lang)) text.split('\n').forEach((t, i) => { if (i) lines.push([]); if (t) lines.at(-1).push(kind ? el('span', { className: 't-' + kind, textContent: t }) : t); });
   return lines; }
 const isJson = t => /^\s*[{[]/.test(t) && /"\s*:|^\s*\[/.test(t);
-const example = d => !d.example ? [] : [el('p', { className: 'cap', textContent: 'Example values' }), isJson(d.example) ? el('pre', { className: 'json' }, ...colorLines(d.example, 'json').flatMap((l, i) => i ? ['\n', ...l] : l)) : el('pre', { textContent: d.example })];
+const codeOnly = D.made_from === 'code';   // made without Claude: the values are pieces of the code, not examples
+const example = d => !d.example ? [] : [...(codeOnly ? [] : [el('p', { className: 'cap', textContent: 'Example values' })]), isJson(d.example) ? el('pre', { className: 'json' }, ...colorLines(d.example, 'json').flatMap((l, i) => i ? ['\n', ...l] : l)) : el('pre', { textContent: d.example })];
 function showNode(n) {
   pause();
   $('info').replaceChildren(el('h2', { textContent: n.label }), el('p', { className: 'cap', textContent: KIND[n.kind][0] }), el('p', { textContent: n.description }),
@@ -519,7 +521,7 @@ const at = () => Math.floor(Math.min(pos, total() - 1) / 3);
 /* Back and Next walk one phase at a time: input, process, output, then the next step. Half way in, so the moving label is in view. */
 function jump(d) { const i = Math.min(total() - 1, Math.max(0, Math.min(Math.floor(pos), total() - 1) + d)); go(i === total() - 1 ? i : i + .5); }
 
-document.title = D.repo.name + ' explained'; $('name').lastChild.textContent = D.repo.name;
+document.title = D.repo.name + ' explained'; if (codeOnly) for (const place of [$('side').querySelector('header'), $('show').firstChild]) place.after(el('p', { className: 'made', textContent: 'Made from code only', title: D.summary })); $('name').lastChild.textContent = D.repo.name;
 $('name').onclick = () => { pause(); $('info').replaceChildren(el('h2', { textContent: D.repo.name }), el('p', { textContent: D.summary }),
   el('p', { className: 'cap', textContent: `Read from commit ${D.repo.commit}${D.repo.branch ? ' on ' + D.repo.branch : ''}` }), el('form', { method: 'dialog' }, el('button', { className: 'btn', textContent: 'Close' }))); $('info').showModal(); };
 $('home').hidden = !D.home;

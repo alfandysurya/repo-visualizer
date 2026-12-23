@@ -12,6 +12,7 @@ Replace `<skill>` with the folder of this file.
 |---|---|
 | Explain a repo | `python3 <skill>/explain.py <local folder or link>` |
 | One part of a big repo | add `--focus "the checkout flow"` |
+| Explain a Python repo without Claude | add `--no-llm`: seconds instead of minutes, but function names instead of explanations |
 | Page where the user pastes links | `python3 <skill>/serve.py` in the background, then give the user http://localhost:8765 |
 | Rebuild a saved page after a template change | `python3 <skill>/explain.py --render <name>.json` (next to the page) |
 
@@ -20,6 +21,7 @@ Replace `<skill>` with the folder of this file.
 - It explains the last commit, not uncommitted changes. Pull request links do not work; use the branch link.
 - `--claude claude2` or `--claude claude` picks the login. Without it, the tool uses `claude2` when that command exists.
 - "No start-to-end flow found" is an answer, not a crash. Tell the user the reason and offer `--focus` on one part.
+- Use `--no-llm` only when the user asks for it. Its page says "Made from code only". Its focus must be a word from a function, file or address.
 - "Still wrong" lines name steps whose quoted code was not found. Tell the user which ones.
 
 After a run, tell the user the page path, the flow names and any warning. The explanation is written by Claude: only the
