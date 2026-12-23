@@ -107,7 +107,9 @@ pre.code i { display: inline-block; width: 52px; padding-right: 16px; text-align
 #controls #speed { width: 48px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 dialog { width: min(460px, calc(100vw - 32px)); border: 1px solid var(--glass-edge); border-radius: 28px; background: color-mix(in srgb, var(--surface) 55%, var(--glass)); color: var(--text); padding: 22px; box-shadow: var(--shadow-lg); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); animation: rise var(--time-3) var(--ease-out); }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.96); } }
-dialog::backdrop { background: var(--scrim); } dialog h2 { font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; } dialog form { margin-top: 20px; }
+dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: fade var(--time-3) var(--ease-out); } @keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-transparency: reduce) { dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { dialog::backdrop { animation: none; } } dialog h2 { font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; } dialog form { margin-top: 20px; }
 /* One panel, large */
 dialog.wide { width: min(920px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: hidden; background: var(--surface); } dialog.wide[open] { display: flex; flex-direction: column; gap: 14px; }
 .wide header { display: flex; align-items: flex-start; gap: 12px; } .wide header h2 { flex: 1; min-width: 0; padding-top: 6px; overflow-wrap: anywhere; } .wide header .num { margin-right: 10px; background: var(--action); border-color: var(--action); color: var(--on-action); vertical-align: 3px; }
@@ -452,7 +454,7 @@ function draw() {
 }
 /* Small arrows on the line in use. They have their own clock, so they keep moving while a part works and while paused. */
 function arrows(now) { if (view.along) view.chevs.forEach((c, k) => { const p = view.along((k + (still ? .5 : now / 700 % 1)) / view.chevs.length); c.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(p.dy, p.dx) * 180 / Math.PI})`); }); }
-if (!still) requestAnimationFrame(function run(now) { if (view) arrows(now); requestAnimationFrame(run); });
+if (!still) requestAnimationFrame(function run(now) { if (view && !$('info').open) arrows(now); requestAnimationFrame(run); });
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 /* Time to read each phase: grows with the text on screen. */
 function duration(i) { const s = flow.steps[Math.floor(i / 3)]; if (!s) return 1000;
