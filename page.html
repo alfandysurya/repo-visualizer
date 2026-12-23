@@ -41,9 +41,7 @@ body.noside #side { transform: translateX(-320px); opacity: 0; visibility: hidde
 #guide .key { color: var(--text-muted); } #guide .icon { width: 24px; height: 24px; border-radius: 8px; } #guide .icon svg { width: 15px; height: 15px; } #guide .num { min-width: 24px; height: 24px; font-size: 12px; }
 .icon { flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--k); display: grid; place-items: center; }
 .icon svg { position: static !important; width: 20px; height: 20px; fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(light-dark(#d4d4d4, #2e2e31) 1.3px, transparent 1.4px) var(--gx, 0) var(--gy, 0) / var(--gs, 26px) var(--gs, 26px),
-    radial-gradient(closest-side, var(--glow-1), transparent) -8% -190px / max(46%, 340px) 420px no-repeat, radial-gradient(closest-side, var(--glow-2), transparent) 42% -230px / max(50%, 340px) 420px no-repeat,
-    radial-gradient(closest-side, var(--glow-3), transparent) 106% -180px / max(48%, 340px) 420px no-repeat, var(--bg); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; } #stage.drag { cursor: grabbing; } #stage.drag * { cursor: grabbing; }
+#stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(light-dark(#d4d4d4, #2e2e31) 1.3px, transparent 1.4px) var(--gx, 0) var(--gy, 0) / var(--gs, 26px) var(--gs, 26px) var(--bg); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; } #stage.drag { cursor: grabbing; } #stage.drag * { cursor: grabbing; }
 #world { position: absolute; top: 0; left: 0; transform-origin: 0 0; } #world.glide { transition: transform .35s ease-out; }
 #world > svg { position: absolute; inset: 0; overflow: visible; }
 #world path.edge { fill: none; stroke: light-dark(#d4d4d4, #47474b); stroke-width: 3; stroke-linecap: round; } #world path.done { stroke: var(--accent); }

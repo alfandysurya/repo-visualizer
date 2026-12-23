@@ -13,7 +13,6 @@
   --meter: linear-gradient(90deg, light-dark(#ffd6bd, #b8744d), light-dark(#ffeeb0, #b89a3f) 55%, light-dark(#cdf0a8, #6fa648));
   /* Frosted surface, only for things that float over the page */
   --glass: light-dark(#ffffffa8, #1b1b1d9e); --glass-edge: light-dark(#ffffffbf, #ffffff17); --blur: blur(28px) saturate(1.6); --scrim: light-dark(#14141447, #00000080);
-  --glow-1: light-dark(#ffbe968c, #b8744d57); --glow-2: light-dark(#ffe89680, #b89a3f3d); --glow-3: light-dark(#b4eb8280, #6fa6484d);
   --shadow-sm: 0 1px 2px light-dark(#0000000a, #0000004d); --shadow-md: 0 6px 20px light-dark(#00000014, #00000066); --shadow-lg: 0 18px 50px light-dark(#00000029, #0000008c);
   --time-1: 120ms; --time-2: 200ms; --time-3: 340ms; --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.34, 1.45, .5, 1);
   /* Kinds of part in the chart. Person and trigger are Hatch step colors, the rest are matched to them. */
