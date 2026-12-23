@@ -6,14 +6,15 @@
 Bitbucket and GitHub links · local folders · works offline once made</p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Demo: data moves step by step through the parts of an app, with the input, process and output of each step below" width="820">
+  <img src="docs/demo.gif" alt="Demo: data moves step by step through the parts of an app, then the input, process and output of a step, and the code behind it" width="820">
 </p>
+<p align="center"><a href="docs/demo.mp4?raw=true"><b>Download the full demo video</b></a> (50 seconds, 2.5 MB, no sound)</p>
 
 <p align="center">
   <img src="docs/dark.png" alt="Dark mode, with the flows on the left, the chart in the middle and the step details below" width="405">
   <img src="docs/home.png" alt="Web page where you paste a Bitbucket or GitHub link" width="405">
 </p>
-<p align="center"><sub>The demo explains this repo itself.</sub></p>
+<p align="center"><sub>The demo shows a saved example page for <a href="https://github.com/alfandysurya/nihongo-dojo">nihongo-dojo</a>, a Japanese study app. The wait for Claude is cut.</sub></p>
 
 ## Features
 
@@ -25,12 +26,27 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 
 **Explore**
 - Play, pause, change speed, or walk through one part at a time.
-- Drag, zoom and full screen. Light and dark mode.
-- Every step links to the line of code that does it.
+- Open an input, process or output in a large view, with the player still at hand.
+- Read the code behind a step in editor-style colors, with a link to the exact line.
+- Drag, zoom and full screen. Light and dark mode. Works on phones too.
 
 **Stay honest**
 - Quoted code is checked against the repo. A flow that the code does not support is dropped.
 - A repo with no start-to-end flow gets a reason, not an invented page.
+
+## Why it uses Claude
+
+<p align="center">
+  <img src="docs/with-and-without-claude.png" alt="This repo explained twice, stopped at the same line of code. Without Claude: 27 steps named after functions. With Claude: 8 steps in plain words." width="820">
+</p>
+
+This repo explained twice, stopped at the same line of code:
+
+- **Without Claude:** 27 steps, most of them named after functions, such as "generate calls check". You get a map of the code.
+- **With Claude:** 8 steps in plain words, from pasting a link to the finished page, with example values going in and out.
+
+The left side comes from a rough test script that is not part of this tool. The tool needs Claude to explain a repo.
+The right side is the saved example in `site/examples`, also written by Claude.
 
 ## Install as a Claude skill
 
@@ -62,7 +78,7 @@ python3 serve.py
 ```
 
 Your browser opens. Paste a Bitbucket or GitHub link. A new page takes about 1 to 3 minutes and uses your Claude account.
-The same commit again reuses the saved page.
+The same commit with the same focus reuses the saved page.
 
 `--claude <command>` picks the Claude command, and so the login. The default is `claude2` if you have it, otherwise `claude`.
 
@@ -92,7 +108,7 @@ python3 test_explain.py
 ## Website
 
 `site/` holds the landing page and its examples. `python3 site/build.py` builds it into `site/dist`, without a Claude call.
-To publish it: turn on GitHub Pages with "GitHub Actions" as the source, then run the "Publish website" workflow.
+It is not published yet. To publish it: turn on GitHub Pages with "GitHub Actions" as the source, then run the "Publish website" workflow.
 The example pages are public, so add only repos whose code you may publish.
 
 ## More projects
