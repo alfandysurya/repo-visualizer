@@ -265,6 +265,12 @@ def check(data, src):
     return broken, unproven
 
 
+def page_name(name, branch, focus):
+    """File name of a saved page. The focus is cut and cleaned, so a short hash of all of it keeps two similar ones apart."""
+    mark = hashlib.sha256(focus.lower().encode()).hexdigest()[:8] if focus else ""
+    return "-".join(filter(None, (re.sub(r"[^\w.]+", "-", x).strip("-.") for x in (name, branch, focus[:40].lower(), mark)))) or "repo"
+
+
 def saved(repo):
     """The newest saved result for the same commit and focus, whatever its file name (a branch link and a folder can be the same commit)."""
     def key(r):
@@ -281,9 +287,7 @@ def generate(args, say=lambda line: print(" ", line, file=sys.stderr)):
     with tempfile.TemporaryDirectory() as t:
         src, repo = snapshot(args.source, Path(t))
         focus = " ".join((args.focus or "").split())
-        tail = hashlib.sha1(focus.lower().encode()).hexdigest()[:6] if len(focus) > 40 else ""  # so two long focuses get two files
-        slug = "-".join(filter(None, (re.sub(r"[^\w.]+", "-", x).strip("-.") for x in (repo["name"], repo["branch"], focus[:40].lower(), tail))))
-        path = OUT / f"{slug or 'repo'}.json"
+        path = OUT / f"{page_name(repo['name'], repo['branch'], focus)}.json"
         repo["focus"] = focus
         if not args.refresh and (old := saved(repo)):
             say("Nothing changed since the saved page, so showing that one. Use --refresh to make a new one.")
@@ -322,7 +326,7 @@ def render(data, template="page.html"):
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     page = (HERE / template).read_text()
     page = page.replace("__STYLE__", (HERE / "style.css").read_text()).replace("__THEME__", (HERE / "theme.js").read_text())
-    for mark, font in {"__NUNITO__": "nunito", "__MONO__": "jetbrains-mono"}.items():
+    for mark, font in {"__INTER__": "inter", "__MONO__": "jetbrains-mono"}.items():
         page = page.replace(mark, base64.b64encode((HERE / "fonts" / f"{font}.woff2").read_bytes()).decode())
     return page.replace("__DATA__", text)  # last, so text from a repo is never searched for marks
 

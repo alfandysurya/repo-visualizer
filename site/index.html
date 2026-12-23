@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Visualizer: see how a codebase works</title>
+<meta name="description" content="A Claude Code skill that turns a git repo into an animated page: what is sent, how it is processed and what comes out.">
+<meta property="og:title" content="Repo Visualizer: see how a codebase works">
+<meta property="og:description" content="Turn a git repo into an animated page: what is sent, how it is processed and what comes out.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script>__THEME__</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar glass">
+  <a class="brand" href="#main"><img src="icon.svg" alt="" width="30" height="30">Repo Visualizer</a>
+  <nav aria-label="Page"><a href="#examples">Examples</a><a href="#how">How it works</a><a href="#install">Install</a></nav>
+  <a class="icon-btn" href="https://github.com/alfandysurya/repo-visualizer" aria-label="Code on GitHub" title="Code on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></a>
+  <button class="icon-btn" id="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><path d="M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/></svg></button>
+</header>
+
+<main id="main" tabindex="-1">
+<section class="hero">
+  <div class="pitch">
+    <h1>See how a codebase works</h1>
+    <p class="lead">Repo Visualizer is a Claude Code skill. Give it a repo, and it makes an animated page that follows the data from start to end.</p>
+    <div class="row"><a class="btn main" href="#install">Install the skill</a><a class="btn second" href="#examples">See examples</a></div>
+  </div>
+  <section class="card player" id="player" aria-label="Sample flow from __REPO__">
+    <header><div><h2>__FLOW__</h2><p>From <a href="examples/__REPO__.html">__REPO__</a></p></div>
+      <div class="keys" hidden><button class="icon-btn" id="prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn solid" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true" class="go"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="stop"><path d="M8 5v14M16 5v14"/></svg></button><button class="icon-btn" id="next" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></header>
+    <ol class="steps">__STEPS__</ol>
+    <div class="meter" aria-hidden="true"><div id="fill"></div></div>
+    <p class="count"><span id="count">Step 1 of __COUNT__</span><a href="examples/__REPO__.html">Open the full page</a></p>
+  </section>
+</section>
+
+<section id="examples">
+  <h2>Examples</h2>
+  <p class="intro">Three real repos, explained by Claude. Each step links to the line of code that does it. The example values are made up.</p>
+  <div class="grid">__CARDS__</div>
+</section>
+
+<section id="how">
+  <h2>How it uses Claude</h2>
+  <p class="intro">The skill runs on your computer and uses your own Claude account. This website never runs Claude, so its examples are ready-made.</p>
+  <ol class="card how">
+    <li><h3>It gets the code</h3><p>One commit goes into a temporary folder. Files that are not in git, such as <code>.env</code>, are left out.</p></li>
+    <li><h3>Claude reads it</h3><p>Claude can only read, list and search those files. It picks the main flows and writes them down in 1 to 3 minutes.</p></li>
+    <li><h3>It checks the answer</h3><p>Every quoted line is looked up in the real code. A flow that the code does not support is dropped.</p></li>
+    <li><h3>You get a page</h3><p>It is one file that works offline and stays on your computer. It contains code from the repo, so share it with care.</p></li>
+  </ol>
+</section>
+
+<section id="install">
+  <h2>Install</h2>
+  <p class="intro">You need <a href="https://claude.com/claude-code">Claude Code</a> (signed in), Python 3.12 or newer, and git.</p>
+  <div class="grid two">
+    <div class="card"><h3>1. Add the skill in Claude Code</h3>
+      <div class="code"><pre id="cmd1">/plugin marketplace add alfandysurya/repo-visualizer</pre><button class="btn second small" data-copy="cmd1" hidden>Copy</button></div>
+      <div class="code"><pre id="cmd2">/plugin install repo-visualizer@repo-visualizer</pre><button class="btn second small" data-copy="cmd2" hidden>Copy</button></div></div>
+    <div class="card"><h3>2. Ask about a repo</h3>
+      <form id="ask" hidden><label for="link">GitHub or Bitbucket link</label><input id="link" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo" aria-describedby="hint"><p id="hint" class="note" aria-live="polite">Paste a link to get the message for Claude Code.</p></form>
+      <div class="code"><pre id="msg">explain this repo</pre><button class="btn second small" data-copy="msg" hidden>Copy</button></div></div>
+  </div>
+  <details class="card"><summary>Use it without the skill</summary>
+    <p>This opens a page on your computer where you paste a link. It still needs Claude Code.</p>
+    <div class="code"><pre id="alone">git clone https://github.com/alfandysurya/repo-visualizer
+cd repo-visualizer
+python3 serve.py</pre><button class="btn second small" data-copy="alone" hidden>Copy</button></div></details>
+</section>
+</main>
+
+<footer><p>Free and open source, under the <a href="https://github.com/alfandysurya/repo-visualizer/blob/main/LICENSE">MIT License</a>. Made by <a href="https://github.com/alfandysurya">alfandysurya</a>. Not made or endorsed by Anthropic.</p></footer>
+
+<script>
+{ const $ = id => document.getElementById(id), steps = [...document.querySelectorAll('.step')], phases = ['sent', 'process', 'result'];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), HOLD = 2600, total = steps.length * 3;
+  let pos = 0, timer = 0, playing = false, seen = false, touched = false;
+  function draw() {
+    const i = Math.floor(pos / 3);
+    steps.forEach((s, k) => s.classList.toggle('on', k === i));
+    steps[i].dataset.at = phases[pos % 3];
+    $('fill').style.width = `${(pos + 1) / total * 100}%`;
+    $('count').textContent = `Step ${i + 1} of ${steps.length}`;
+  }
+  function run() { clearTimeout(timer); if (playing && seen && !document.hidden) timer = setTimeout(() => { pos = (pos + 1) % total; draw(); run(); }, HOLD); }
+  function play(on) { playing = on; $('player').classList.toggle('playing', on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); run(); }
+  // Previous and next stop the animation, so the step you picked stays.
+  function go(d) { touched = true; play(false); pos = ((Math.floor(pos / 3) + d + steps.length) % steps.length) * 3; draw(); }
+  document.querySelector('.keys').hidden = false;
+  $('play').onclick = () => { touched = true; play(!playing); }; $('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: .3 }).observe($('player'));
+  document.addEventListener('visibilitychange', run);
+  calm.addEventListener('change', () => { if (calm.matches) play(false); else if (!touched) play(true); });
+  draw(); play(!calm.matches);
+
+  // Only builds the message to copy. The link is not sent anywhere.
+  $('ask').hidden = false; $('ask').onsubmit = e => e.preventDefault();
+  $('link').oninput = () => { const v = $('link').value.trim(), ok = /^https:\/\/(www\.)?(github\.com|bitbucket\.org)\/[\w.-]+\/[\w.-]+(\/[\w.\/-]*)?$/.test(v);
+    $('msg').textContent = ok ? `explain this repo: ${v}` : 'explain this repo';
+    $('hint').textContent = !v ? 'Paste a link to get the message for Claude Code.' : ok ? 'Paste the message below into Claude Code.' : 'Use a full link, such as https://github.com/owner/repo'; };
+  for (const b of document.querySelectorAll('[data-copy]')) { b.hidden = !navigator.clipboard;
+    b.onclick = async () => { try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; } setTimeout(() => b.textContent = 'Copy', 1800); }; } }
+</script>
+</body>
+</html>
