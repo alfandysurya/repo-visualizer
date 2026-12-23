@@ -89,6 +89,12 @@ python3 explain.py --render <name>.json     # rebuild a page, no Claude call
 python3 test_explain.py
 ```
 
+## Website
+
+`site/` holds the landing page and its examples. `python3 site/build.py` builds it into `site/dist`, without a Claude call.
+To publish it: turn on GitHub Pages with "GitHub Actions" as the source, then run the "Publish website" workflow.
+The example pages are public, so add only repos whose code you may publish.
+
 ## More projects
 
 Other open-source projects by [@alfandysurya](https://github.com/alfandysurya):

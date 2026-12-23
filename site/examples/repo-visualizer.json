@@ -1,0 +1,667 @@
+{
+ "summary": "A tool that turns a git repo into an animated page showing what is sent, how it is processed and what comes out. It runs on your own computer and uses your own Claude account.",
+ "nodes": [
+  {
+   "id": "you",
+   "label": "You",
+   "detail": "",
+   "description": "The person who wants to understand a repo.",
+   "file": "",
+   "kind": "person"
+  },
+  {
+   "id": "home",
+   "label": "Start page",
+   "detail": "http://localhost:8765",
+   "description": "The web page where you paste a link and follow the progress.",
+   "file": "home.html",
+   "kind": "code"
+  },
+  {
+   "id": "server",
+   "label": "Local server",
+   "detail": "POST /api/explain",
+   "description": "A small web server that only your own computer can open.",
+   "file": "serve.py",
+   "kind": "endpoint"
+  },
+  {
+   "id": "chat",
+   "label": "Claude Code chat",
+   "detail": "SKILL.md",
+   "description": "A Claude Code chat with this skill installed.",
+   "file": "SKILL.md",
+   "kind": "model"
+  },
+  {
+   "id": "cli",
+   "label": "explain.py",
+   "detail": "explain.py <folder or link>",
+   "description": "The command that explains one repo and opens the page.",
+   "file": "explain.py",
+   "kind": "endpoint"
+  },
+  {
+   "id": "explainer",
+   "label": "Explainer",
+   "detail": "generate()",
+   "description": "Runs the whole job: get the code, ask Claude, check the answer, save it.",
+   "file": "explain.py",
+   "kind": "code"
+  },
+  {
+   "id": "host",
+   "label": "GitHub or Bitbucket",
+   "detail": "git clone",
+   "description": "The site where the repo is stored.",
+   "file": "",
+   "kind": "external"
+  },
+  {
+   "id": "claude",
+   "label": "Claude",
+   "detail": "claude -p",
+   "description": "Claude Code in a read-only mode, signed in as you. It can read and search files and nothing else.",
+   "file": "explain.py",
+   "kind": "model"
+  },
+  {
+   "id": "checker",
+   "label": "Checker",
+   "detail": "check()",
+   "description": "Compares every quoted line with the real code.",
+   "file": "explain.py",
+   "kind": "code"
+  },
+  {
+   "id": "pages",
+   "label": "Saved pages",
+   "detail": "~/repo-visualizer-pages",
+   "description": "A folder on your computer with one data file for each explained repo.",
+   "file": "explain.py",
+   "kind": "storage"
+  },
+  {
+   "id": "drawer",
+   "label": "Page builder",
+   "detail": "render()",
+   "description": "Puts the saved flows, fonts and styles into one page that works offline.",
+   "file": "explain.py",
+   "kind": "code"
+  }
+ ],
+ "flows": [
+  {
+   "name": "Paste a link, get a page",
+   "trigger": "You paste a GitHub link on the start page.",
+   "outcome": "An animated page of the repo is open in your browser and saved on your computer.",
+   "final": {
+    "label": "Animated page",
+    "example": "localhost:8765/r/nihongo-dojo\n2 flows"
+   },
+   "steps": [
+    {
+     "from": "you",
+     "to": "home",
+     "title": "Paste a link",
+     "changes": false,
+     "sent": {
+      "label": "Link",
+      "example": "https://github.com/alfandysurya/\nnihongo-dojo"
+     },
+     "process": "Takes the link and, if you filled it in, one part of the repo to focus on.",
+     "result": {
+      "label": "Request",
+      "example": "{ \"link\": \"https://github.com/…\",\n  \"focus\": \"\" }"
+     },
+     "file": "home.html",
+     "quote": "$('form').onsubmit = async e => { e.preventDefault(); document.querySelector('.go').disabled = true; show('Starting', []);",
+     "near": 46,
+     "verified": true,
+     "line": 46,
+     "snippet": {
+      "start": 43,
+      "lines": [
+       "  }",
+       "  sessionStorage.removeItem('job'); document.querySelector('.go').disabled = false;",
+       "}",
+       "$('form').onsubmit = async e => { e.preventDefault(); document.querySelector('.go').disabled = true; show('Starting', []);",
+       "  try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: $('link').value, focus: $('focus').value }) }), j = await ",
+       "    if (!r.ok) throw Error(j.error); sessionStorage.setItem('job', j.id); watch(j.id);",
+       "  } catch (err) { show(err.message, [], true); document.querySelector('.go').disabled = false; } };",
+       "if (sessionStorage.getItem('job')) watch(sessionStorage.getItem('job'));   // keep following after a reload",
+       "</script>"
+      ]
+     }
+    },
+    {
+     "from": "home",
+     "to": "server",
+     "title": "Start the job",
+     "changes": false,
+     "sent": {
+      "label": "Request",
+      "example": "POST /api/explain"
+     },
+     "process": "Accepts only GitHub and Bitbucket links, never a folder or another site. The page then asks for progress every second.",
+     "result": {
+      "label": "Job",
+      "example": "{ \"id\": \"3f2a…\" }"
+     },
+     "file": "serve.py",
+     "quote": "if not parse_link(link):  # only these two sites, never a local path or another server",
+     "near": 29,
+     "verified": true,
+     "line": 29,
+     "snippet": {
+      "start": 26,
+      "lines": [
+       "",
+       "def start(link, focus, args):",
+       "    \"\"\"Queue one link. The same request while it is still running gives the same job.\"\"\"",
+       "    if not parse_link(link):  # only these two sites, never a local path or another server",
+       "        raise SystemExit(\"Paste a link to a Bitbucket or GitHub repo, for example https://bitbucket.org/team/repo\")",
+       "    with LOCK:",
+       "        for i, j in JOBS.items():",
+       "            if j[\"key\"] == (link, focus) and not (j[\"page\"] or j[\"error\"]):",
+       "                return i"
+      ]
+     }
+    },
+    {
+     "from": "server",
+     "to": "explainer",
+     "title": "Run it in the background",
+     "changes": false,
+     "sent": {
+      "label": "Job",
+      "example": "source: nihongo-dojo\nmodel:  sonnet"
+     },
+     "process": "Up to two jobs run at the same time. A repo that was explained before at the same commit reuses the saved page.",
+     "result": {
+      "label": "New job",
+      "example": "no saved page for this commit"
+     },
+     "file": "serve.py",
+     "quote": "POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, claude=args.claude, model=args.model))",
+     "near": 37,
+     "verified": true,
+     "line": 37,
+     "snippet": {
+      "start": 34,
+      "lines": [
+       "                return i",
+       "        i = uuid.uuid4().hex",
+       "        JOBS[i] = {\"key\": (link, focus), \"log\": [], \"page\": None, \"error\": None, \"start\": time.time()}",
+       "    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, claude=args.claude, model=args.model))",
+       "    return i",
+       "",
+       "",
+       "def repos():",
+       "    for p in sorted(OUT.glob(\"*.json\"), key=lambda p: -p.stat().st_mtime):"
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "host",
+     "title": "Get the code",
+     "changes": false,
+     "sent": {
+      "label": "Repo address",
+      "example": "https://github.com/alfandysurya/\nnihongo-dojo.git"
+     },
+     "process": "Downloads only the latest commit, into a temporary folder that is deleted afterwards.",
+     "result": {
+      "label": "One commit",
+      "example": "6e11a2f1"
+     },
+     "file": "explain.py",
+     "quote": "git(\"clone\", \"--quiet\", \"--depth\", \"1\", \"--no-checkout\", \"--\", url, str(repo))",
+     "near": 131,
+     "verified": true,
+     "line": 131,
+     "snippet": {
+      "start": 128,
+      "lines": [
+       "        url, name, refs = link or (source, re.split(r\"[/:]\", source.rstrip(\"/\"))[-1].removesuffix(\".git\"), [])",
+       "        repo = tmp / \"clone\"",
+       "        try:",
+       "            git(\"clone\", \"--quiet\", \"--depth\", \"1\", \"--no-checkout\", \"--\", url, str(repo))",
+       "        except SystemExit as e:",
+       "            raise SystemExit(f\"Could not get {url}. Check the link, your access to the repo and your connection.\\n{e}\")",
+       "        for i, ref in enumerate(refs):",
+       "            try:",
+       "                git(\"fetch\", \"--quiet\", \"--depth\", \"1\", \"origin\", ref, cwd=repo)"
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "claude",
+     "title": "Ask Claude to explain it",
+     "changes": false,
+     "sent": {
+      "label": "Question and code",
+      "example": "the instructions\n+ the folder with the code"
+     },
+     "process": "Claude reads the code and writes 2 to 4 flows. It can only read, list and search files. This takes 1 to 3 minutes.",
+     "result": {
+      "label": "Draft flows",
+      "example": "{ \"flows\": [\n  { \"name\": \"Review a due card\",\n    \"steps\": [ … ] }, … ] }"
+     },
+     "file": "explain.py",
+     "quote": "cmd = [args.claude, \"-p\", \"--safe-mode\", \"--restricted\", \"--strict-mcp-config\", \"--tools\", \"Read,Grep,Glob\",",
+     "near": 184,
+     "verified": true,
+     "line": 184,
+     "snippet": {
+      "start": 181,
+      "lines": [
+       "",
+       "",
+       "def ask(prompt, src, args, say):",
+       "    cmd = [args.claude, \"-p\", \"--safe-mode\", \"--restricted\", \"--strict-mcp-config\", \"--tools\", \"Read,Grep,Glob\",",
+       "           \"--no-session-persistence\", \"--model\", args.model, \"--verbose\", \"--output-format\", \"stream-json\",",
+       "           \"--json-schema\", json.dumps(SCHEMA)]",
+       "    with tempfile.TemporaryFile(\"w+\") as err, subprocess.Popen(",
+       "            cmd, cwd=src, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True) as p:",
+       "        timer = threading.Timer(1200, p.kill)"
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "checker",
+     "title": "Check the quoted code",
+     "changes": false,
+     "sent": {
+      "label": "Draft flows",
+      "example": "17 steps, one quoted line each"
+     },
+     "process": "Looks up every quoted line in the real file. When something does not match, Claude gets one chance to fix it. A flow with fewer than half of its lines found is dropped.",
+     "result": {
+      "label": "Checked flows",
+      "example": "17 of 17 lines found"
+     },
+     "file": "explain.py",
+     "quote": "broken, unproven = check(data, src)",
+     "near": 286,
+     "verified": true,
+     "line": 286,
+     "snippet": {
+      "start": 283,
+      "lines": [
+       "                        s.pop(k, None)",
+       "            data = ask(f\"{prompt}\\n\\nYour earlier answer:\\n{json.dumps(data)}\\n\\nA check against the code found these \"",
+       "                       f\"problems. Look at the code again, fix them, and return the whole answer:\\n{problems}\", src, args, say)",
+       "            broken, unproven = check(data, src)",
+       "    for p in [p for ps in broken.values() for p in ps] + unproven:",
+       "        say(f\"Still wrong: {p}\")",
+       "    if not data[\"flows\"]:",
+       "        tip = \"Try other words for the focus, or leave it empty.\" if focus else \"To explain one part anyway, name it in the focus, for example a function or a script.\"",
+       "        sys.exit(f\"No start-to-end flow found. {data['no_flow']} {tip}\")"
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "pages",
+     "title": "Save the flows",
+     "changes": true,
+     "sent": {
+      "label": "Checked flows",
+      "example": "2 flows, 10 parts"
+     },
+     "process": "Writes one data file, named after the repo. It contains pieces of the code, so it stays on your computer.",
+     "result": {
+      "label": "Saved file",
+      "example": "nihongo-dojo.json"
+     },
+     "file": "explain.py",
+     "quote": "path.write_text(json.dumps({**data, \"repo\": repo}, indent=1, ensure_ascii=False))",
+     "near": 297,
+     "verified": true,
+     "line": 297,
+     "snippet": {
+      "start": 294,
+      "lines": [
+       "        sys.exit(\"No page made: the flows Claude wrote did not match the code. Try again, or name one part in the focus.\")",
+       "    del data[\"no_flow\"]",
+       "    path.parent.mkdir(exist_ok=True)",
+       "    path.write_text(json.dumps({**data, \"repo\": repo}, indent=1, ensure_ascii=False))",
+       "    return path",
+       "",
+       "",
+       "def render(data, template=\"page.html\"):",
+       "    text = json.dumps(data, ensure_ascii=False).replace(\"<\", \"\\\\u003c\")"
+      ]
+     }
+    },
+    {
+     "from": "server",
+     "to": "drawer",
+     "title": "Draw the page",
+     "changes": false,
+     "sent": {
+      "label": "Saved flows",
+      "example": "nihongo-dojo.json"
+     },
+     "process": "When the job is done, the browser opens the result. The server puts the flows into the page template and sends it.",
+     "result": {
+      "label": "Finished page",
+      "example": "/r/nihongo-dojo"
+     },
+     "file": "serve.py",
+     "quote": "return self.reply(200, render({**json.loads(file.read_text()), \"home\": True}), \"text/html\")",
+     "near": 72,
+     "verified": true,
+     "line": 72,
+     "snippet": {
+      "start": 69,
+      "lines": [
+       "        if path == \"/\":",
+       "            return self.reply(200, render({\"repos\": list(repos())}, \"home.html\"), \"text/html\")",
+       "        if (m := re.fullmatch(r\"/r/([\\w.-]+)\", path)) and (file := OUT / f\"{m[1]}.json\").is_file():",
+       "            return self.reply(200, render({**json.loads(file.read_text()), \"home\": True}), \"text/html\")",
+       "        if (m := re.fullmatch(r\"/api/jobs/(\\w+)\", path)) and (j := JOBS.get(m[1])):",
+       "            return self.reply(200, {k: j[k] for k in (\"log\", \"page\", \"error\")} | {\"seconds\": int(time.time() - j[\"start\"])})",
+       "        self.reply(404, {\"error\": \"Not found. If the explainer was restarted, paste the link again.\"})",
+       "",
+       "    def do_POST(self):"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Ask in Claude Code",
+   "trigger": "You ask for an explanation while you are in the folder of a repo.",
+   "outcome": "The page opens by itself, and the chat tells you where it is saved.",
+   "final": {
+    "label": "Opened page",
+    "example": "~/repo-visualizer-pages/\n  my-shop.html"
+   },
+   "steps": [
+    {
+     "from": "you",
+     "to": "chat",
+     "title": "Ask for an explanation",
+     "changes": false,
+     "sent": {
+      "label": "Your message",
+      "example": "explain this repo"
+     },
+     "process": "The skill tells Claude to run the tool and not to read the repo itself.",
+     "result": {
+      "label": "Command to run",
+      "example": "python3 explain.py ."
+     },
+     "file": "SKILL.md",
+     "quote": "| Explain a repo | `python3 <skill>/explain.py <local folder or link>` |",
+     "near": 13,
+     "verified": true,
+     "line": 13,
+     "snippet": {
+      "start": 10,
+      "lines": [
+       "",
+       "| Want | Run |",
+       "|---|---|",
+       "| Explain a repo | `python3 <skill>/explain.py <local folder or link>` |",
+       "| One part of a big repo | add `--focus \"the checkout flow\"` |",
+       "| Page where the user pastes links | `python3 <skill>/serve.py` in the background, then give the user http://localhost:8765 |",
+       "| Rebuild a saved page after a template change | `python3 <skill>/explain.py --render <name>.json` (next to the page) |",
+       "",
+       "- A run takes 1 to 3 minutes. Run it in the background or with a 10 minute timeout. It prints the page path and opens it."
+      ]
+     }
+    },
+    {
+     "from": "chat",
+     "to": "cli",
+     "title": "Run the command",
+     "changes": false,
+     "sent": {
+      "label": "Command",
+      "example": "python3 explain.py ."
+     },
+     "process": "Reads the options. Without any, it uses the Sonnet model.",
+     "result": {
+      "label": "Job",
+      "example": "source: .\nmodel:  sonnet"
+     },
+     "file": "explain.py",
+     "quote": "path = Path(args.render) if args.render else generate(args)",
+     "near": 321,
+     "verified": true,
+     "line": 321,
+     "snippet": {
+      "start": 318,
+      "lines": [
+       "    args = p.parse_args()",
+       "    if bool(args.source) == bool(args.render):",
+       "        p.error(\"give a repo, or --render with a JSON file\")",
+       "    path = Path(args.render) if args.render else generate(args)",
+       "    page = path.with_suffix(\".html\")",
+       "    page.write_text(render(json.loads(path.read_text())))",
+       "    print(page.resolve())",
+       "    if not args.no_open:",
+       "        webbrowser.open(page.resolve().as_uri())"
+      ]
+     }
+    },
+    {
+     "from": "cli",
+     "to": "explainer",
+     "title": "Start the explainer",
+     "changes": false,
+     "sent": {
+      "label": "Folder",
+      "example": "my-shop"
+     },
+     "process": "Copies the last commit to a temporary folder. Files that are not in git, such as passwords in .env, are never copied, so Claude cannot see them.",
+     "result": {
+      "label": "Safe copy",
+      "example": "my-shop at 4b1d9c07"
+     },
+     "file": "explain.py",
+     "quote": "src, repo = snapshot(args.source, Path(t))",
+     "near": 263,
+     "verified": true,
+     "line": 263,
+     "snippet": {
+      "start": 260,
+      "lines": [
+       "    \"\"\"Explain args.source and save it. Returns the JSON path. reuse: keep an earlier result for the same commit.\"\"\"",
+       "    say(\"Getting the code\")",
+       "    with tempfile.TemporaryDirectory() as t:",
+       "        src, repo = snapshot(args.source, Path(t))",
+       "        focus = \" \".join((args.focus or \"\").split())",
+       "        slug = \"-\".join(filter(None, (re.sub(r\"[^\\w.]+\", \"-\", x).strip(\"-.\") for x in (repo[\"name\"], repo[\"branch\"], focus[:40].lower()))))",
+       "        path = OUT / f\"{slug or 'repo'}.json\"",
+       "        if reuse and path.exists():",
+       "            old = json.loads(path.read_text())[\"repo\"]"
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "claude",
+     "title": "Ask Claude to explain it",
+     "changes": false,
+     "sent": {
+      "label": "Question and code",
+      "example": "the instructions\n+ the copied folder"
+     },
+     "process": "Claude reads the code and writes the flows, with a quoted line for every step.",
+     "result": {
+      "label": "Draft flows",
+      "example": "3 flows, 19 steps"
+     },
+     "file": "explain.py",
+     "quote": "data = ask(prompt, src, args, say)",
+     "near": 275,
+     "verified": true,
+     "line": 275,
+     "snippet": {
+      "start": 272,
+      "lines": [
+       "            sys.exit(f\"No flow to show: {repo['name']} has no code, only documents or no files at all.\")",
+       "        prompt = PROMPT.replace(\"{focus}\", f\"Focus on this: {focus}\\n\" if focus else \"\")",
+       "        say(f\"Reading {repo['name']} with {args.claude} ({args.model}), 1 to 3 minutes\")",
+       "        data = ask(prompt, src, args, say)",
+       "        broken, unproven = check(data, src)",
+       "        if broken or unproven:",
+       "            problems = \"\\n\".join([p for ps in broken.values() for p in ps] + unproven)",
+       "            say(\"Fixing steps that did not match the code\")",
+       "            for f in data[\"flows\"]:"
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "checker",
+     "title": "Check the quoted code",
+     "changes": false,
+     "sent": {
+      "label": "Draft flows",
+      "example": "19 quoted lines"
+     },
+     "process": "Finds that one line is not in the file that Claude named.",
+     "result": {
+      "label": "Problem found",
+      "example": "flow 2 step 4: line not found\nin src/checkout.ts"
+     },
+     "file": "explain.py",
+     "quote": "unproven.append(f\"{where}: line not found in {s['file'] or '(no file)'}: {s['quote'][:120]}\")",
+     "near": 255,
+     "verified": true,
+     "line": 255,
+     "snippet": {
+      "start": 252,
+      "lines": [
+       "                s[\"line\"] = i + 1",
+       "                s[\"snippet\"] = {\"start\": max(0, i - 3) + 1, \"lines\": [l[:200] for l in lines[max(0, i - 3):i + 6]]}",
+       "            else:",
+       "                unproven.append(f\"{where}: line not found in {s['file'] or '(no file)'}: {s['quote'][:120]}\")",
+       "    return broken, unproven",
+       "",
+       "",
+       "def generate(args, say=lambda line: print(\" \", line, file=sys.stderr), reuse=False):",
+       "    \"\"\"Explain args.source and save it. Returns the JSON path. reuse: keep an earlier result for the same commit.\"\"\""
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "claude",
+     "title": "Ask for one fix",
+     "changes": false,
+     "sent": {
+      "label": "Draft and problem",
+      "example": "the earlier answer\n+ flow 2 step 4: line not found"
+     },
+     "process": "Claude looks at the code again and returns the whole answer. It is checked once more, and anything still wrong is reported to you.",
+     "result": {
+      "label": "Fixed flows",
+      "example": "19 of 19 lines found"
+     },
+     "file": "explain.py",
+     "quote": "data = ask(f\"{prompt}\\n\\nYour earlier answer:\\n{json.dumps(data)}\\n\\nA check against the code found these \"",
+     "near": 284,
+     "verified": true,
+     "line": 284,
+     "snippet": {
+      "start": 281,
+      "lines": [
+       "                for s in f[\"steps\"]:",
+       "                    for k in (\"verified\", \"line\", \"snippet\"):",
+       "                        s.pop(k, None)",
+       "            data = ask(f\"{prompt}\\n\\nYour earlier answer:\\n{json.dumps(data)}\\n\\nA check against the code found these \"",
+       "                       f\"problems. Look at the code again, fix them, and return the whole answer:\\n{problems}\", src, args, say)",
+       "            broken, unproven = check(data, src)",
+       "    for p in [p for ps in broken.values() for p in ps] + unproven:",
+       "        say(f\"Still wrong: {p}\")",
+       "    if not data[\"flows\"]:"
+      ]
+     }
+    },
+    {
+     "from": "explainer",
+     "to": "pages",
+     "title": "Save the flows",
+     "changes": true,
+     "sent": {
+      "label": "Fixed flows",
+      "example": "my-shop"
+     },
+     "process": "Writes the data file, so the page can be rebuilt later without asking Claude again.",
+     "result": {
+      "label": "Saved file",
+      "example": "my-shop.json"
+     },
+     "file": "explain.py",
+     "quote": "path.write_text(json.dumps({**data, \"repo\": repo}, indent=1, ensure_ascii=False))",
+     "near": 297,
+     "verified": true,
+     "line": 297,
+     "snippet": {
+      "start": 294,
+      "lines": [
+       "        sys.exit(\"No page made: the flows Claude wrote did not match the code. Try again, or name one part in the focus.\")",
+       "    del data[\"no_flow\"]",
+       "    path.parent.mkdir(exist_ok=True)",
+       "    path.write_text(json.dumps({**data, \"repo\": repo}, indent=1, ensure_ascii=False))",
+       "    return path",
+       "",
+       "",
+       "def render(data, template=\"page.html\"):",
+       "    text = json.dumps(data, ensure_ascii=False).replace(\"<\", \"\\\\u003c\")"
+      ]
+     }
+    },
+    {
+     "from": "cli",
+     "to": "drawer",
+     "title": "Build and open the page",
+     "changes": true,
+     "sent": {
+      "label": "Saved flows",
+      "example": "my-shop.json"
+     },
+     "process": "Makes one file with everything inside, saves it next to the data and opens it in your browser.",
+     "result": {
+      "label": "Page file",
+      "example": "my-shop.html"
+     },
+     "file": "explain.py",
+     "quote": "page.write_text(render(json.loads(path.read_text())))",
+     "near": 323,
+     "verified": true,
+     "line": 323,
+     "snippet": {
+      "start": 320,
+      "lines": [
+       "        p.error(\"give a repo, or --render with a JSON file\")",
+       "    path = Path(args.render) if args.render else generate(args)",
+       "    page = path.with_suffix(\".html\")",
+       "    page.write_text(render(json.loads(path.read_text())))",
+       "    print(page.resolve())",
+       "    if not args.no_open:",
+       "        webbrowser.open(page.resolve().as_uri())",
+       "",
+       ""
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "repo": {
+  "name": "repo-visualizer",
+  "branch": "",
+  "commit": "1d409f2f",
+  "link": "https://github.com/alfandysurya/repo-visualizer/blob/1d409f2f6f6f654ab32aa371941cadccb71f55ec/{file}#L{line}"
+ }
+}
