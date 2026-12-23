@@ -2,9 +2,8 @@
 import os, tempfile
 from pathlib import Path
 import json
-from explain import render
 import review
-from review import apply_edits, judge, level, message, parse_pr, rank, run_test, test_python
+from review import apply_edits, fix_prompt, page, to_fix, judge, level, message, parse_pr, rank, run_test, test_python
 
 assert parse_pr("https://bitbucket.org/org/r/pull-requests/12/some-title?x=1") == ("org", "r", 12)
 assert parse_pr("https://bitbucket.org/org/r.js/pull-requests/7") == ("org", "r.js", 7)
@@ -31,7 +30,12 @@ text = message(risk)
 assert "This PR: wrong result" in text and "DuckDB, not in BigQuery" in text and text.count("```") == 4, "code in the comment must not close its own block"
 assert "Please confirm" not in text and "only if the list is empty." in message({**risk, "assumes": "the list is empty."})
 assert "did not show" in message({**risk, "proof": "not_shown"}) and "Proof:" not in message({**risk, "proof": "untested", "cannot_test": "x"})
-assert "</script><b>" not in render({"pr": {}, "risks": ["</script><b>"]}, "review.html")
+pr = {"repo": "r", "source_branch": "b", "url": "https://bitbucket.org/o/r/pull-requests/1", "commit": "c"}
+asked = fix_prompt(pr, {3: {**risk, "assumes": "it rains"}})
+assert "--test --risk 3" in asked and "only if: it rains" in asked and asked.count("```") == 2
+assert "--test" not in fix_prompt(pr, {1: {**risk, "proof": "untested"}}), "no command without a test that works"
+assert list(to_fix([{**risk, "new": "no"}, risk, {**risk, "proof": "not_shown"}])) == [2], "fix all keeps the numbers of the page"
+assert "</script><b>" not in page({"pr": pr, "risks": [{**risk, "title": "</script><b>"}]})
 
 with tempfile.TemporaryDirectory() as t:
     real, review.REVIEWS = (review.git, review.REVIEWS), Path(t)

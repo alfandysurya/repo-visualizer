@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Review a Bitbucket pull request and show the result as a visual page - ranked risks, each tested on this computer with fake data, a suggested fix and a comment ready to paste. Use for "review this PR", "what could go wrong in this pull request", "visual code review", "prove this bug", or a Bitbucket pull request link with a request to check it. Not for local changes without a pull request; use code-review for those.
+description: Review a Bitbucket pull request and show the result as a visual page - ranked risks, each tested on this computer with fake data, a suggested fix and a comment ready to paste. Use for "review this PR", "what could go wrong in this pull request", "visual code review", "prove this bug", "fix risk 2 of that PR", or a Bitbucket pull request link with a request to check it. Not for local changes without a pull request; use code-review for those.
 ---
 
 # Code reviewer
@@ -11,15 +11,19 @@ Replace `<tool>` with that folder (resolve links first: `realpath` of this file'
 | Want | Run |
 |---|---|
 | Review a pull request | `python3 <tool>/review.py <pull request link>` |
-| Look deeper | add `--effort high --again` |
-| Replace a saved review | add `--again`, only when the user asks for a new review |
+| Look deeper | add `--effort high --refresh` |
+| Replace a saved review | add `--refresh`, only when the user asks for a new review |
 | Page where the user pastes links | `python3 <tool>/serve.py` in the background, then give the user http://localhost:8765 |
+| Fix what a review found | `python3 <tool>/review.py <pull request link> --fix`, add `--risk 2` for one risk. It prints the prompt to follow |
+| Check a fix | `python3 <tool>/review.py <pull request link> --test --risk 2 --folder <repo folder>` |
 | Rebuild a saved page after a template change | `python3 <tool>/review.py --render <name>.json` |
 
 - The same code gives the saved review at once. A new review runs only when the pull request has new commits.
 - A run takes about 5 to 15 minutes. Run it in the background. Add `--no-open` when the user did not ask to see it now.
 - If it says the repo is not on this computer, ask the user where to clone it. Then run again with `--folder <parent folder>`.
 - The Claude login must have the Atlassian connector. `--claude <command>` picks the login.
+- `--fix` and `--test` read the saved review. They need no new review and no Claude call. Work in the user's clone, on the
+  branch of the pull request. Ask first when that means switching branches or when there are uncommitted changes.
 - It never posts to Bitbucket. The page has a message to copy. Do not post it yourself unless the user asks.
 
 After a run, tell the user the page path, the high risks first, and for each one if the test proved it:

@@ -39,13 +39,14 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 - **Finds** problems with Claude Code's own `/code-review`.
 - **Tests** each one on your computer with fake data, on the code before the pull request, with it, and with the suggested fix.
 - **Ranks** them by how bad and how likely they are.
-- **Shows** each one as a short story in 4 cards, with the proof, the fix and a comment to copy.
+- **Shows** each one as a short story in 4 steps. The proof, the fix and a comment to copy are one click away.
+- **Hands over** to Claude: "Copy fix prompt" gives Claude Code the problem, the suggested fix and a command that tests its work.
 
 ```
 python3 review.py https://bitbucket.org/team/repo/pull-requests/12
 ```
 
-The same code again shows the saved review. New commits get a new one, and `--again` forces one.
+The same code again shows the saved review. New commits get a new one, and `--refresh` forces one.
 
 Or paste the link in the web page of `serve.py`. It needs the Atlassian connector in your Claude login, and an SSH key for
 Bitbucket. If the repo is not on your computer, it asks where to clone it. Nothing is posted to Bitbucket.

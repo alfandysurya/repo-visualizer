@@ -53,7 +53,7 @@ async function watch(id) {
   sessionStorage.removeItem('job'); document.querySelector('.go').disabled = false;
 }
 $('form').onsubmit = async e => { e.preventDefault(); document.querySelector('.go').disabled = true; show('Starting', []);
-  try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: $('link').value, focus: $('focusbox').hidden ? '' : $('focus').value, folder: $('folderbox').hidden ? '' : $('folder').value, again: !$('againbox').hidden && $('again').checked }) }), j = await r.json();
+  try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: $('link').value, focus: $('focusbox').hidden ? '' : $('focus').value, folder: $('folderbox').hidden ? '' : $('folder').value, refresh: !$('againbox').hidden && $('again').checked }) }), j = await r.json();
     if (!r.ok) throw Error(j.error); sessionStorage.setItem('job', j.id); watch(j.id);
   } catch (err) { show(err.message, [], true); document.querySelector('.go').disabled = false; } };
 if (sessionStorage.getItem('job')) watch(sessionStorage.getItem('job'));   // keep following after a reload

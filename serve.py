@@ -30,7 +30,7 @@ def run(job, args):
         job["error"] = str(e) or type(e).__name__
 
 
-def start(link, focus, folder, again, args):
+def start(link, focus, folder, refresh, args):
     """Queue one link. The same request while it is still running gives the same job."""
     if not review.parse_pr(link) and not parse_link(link):  # only these two sites, never a local path or another server
         raise SystemExit("Paste a link to a Bitbucket or GitHub repo, for example https://bitbucket.org/team/repo")
@@ -40,7 +40,7 @@ def start(link, focus, folder, again, args):
                 return i
         i = uuid.uuid4().hex
         JOBS[i] = {"key": (link, focus), "log": [], "page": None, "error": None, "folder": False, "start": time.time()}
-    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, folder=folder, again=again, claude=args.claude, model=args.model, effort=args.effort))
+    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, folder=folder, refresh=refresh, claude=args.claude, model=args.model, effort=args.effort))
     return i
 
 
@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
         if (m := re.fullmatch(r"/r/([\w.-]+)", path)) and (file := OUT / f"{m[1]}.json").is_file():
             return self.reply(200, render({**json.loads(file.read_text()), "home": True}), "text/html")
         if (m := re.fullmatch(r"/v/([\w.-]+)", path)) and (file := review.REVIEWS / f"{m[1]}.json").is_file():
-            return self.reply(200, render({**json.loads(file.read_text()), "home": True}, "review.html"), "text/html")
+            return self.reply(200, review.page(json.loads(file.read_text()), home=True), "text/html")
         if (m := re.fullmatch(r"/api/jobs/(\w+)", path)) and (j := JOBS.get(m[1])):
             return self.reply(200, {k: j[k] for k in ("log", "page", "error", "folder")} | {"seconds": int(time.time() - j["start"])})
         self.reply(404, {"error": "Not found. If the explainer was restarted, paste the link again."})
@@ -98,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "Bad request"})
         try:
             d = json.loads(self.rfile.read(size))
-            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], str(d.get("folder") or "").strip()[:500], d.get("again") is True, self.server.args)})
+            self.reply(200, {"id": start(str(d["link"]).strip(), str(d.get("focus") or "").strip()[:200], str(d.get("folder") or "").strip()[:500], d.get("refresh") is True, self.server.args)})
         except SystemExit as e:
             self.reply(400, {"error": str(e)})
         except (ValueError, KeyError, TypeError):
