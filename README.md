@@ -13,7 +13,7 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
   <img src="docs/dark.png" alt="Dark mode, with the flows on the left, the chart in the middle and the step details below" width="405">
   <img src="docs/home.png" alt="Web page where you paste a Bitbucket or GitHub link" width="405">
 </p>
-<p align="center"><sub>The demo explains <a href="https://github.com/alfandysurya/nihongo-dojo">nihongo-dojo</a>, a Japanese study app.</sub></p>
+<p align="center"><sub>The demo explains this repo itself.</sub></p>
 
 ## Features
 
@@ -104,4 +104,4 @@ Other open-source projects by [@alfandysurya](https://github.com/alfandysurya):
 
 ## License
 
-Code is under the [MIT License](LICENSE). The Nunito and JetBrains Mono fonts use the SIL Open Font License (see `fonts/`).
+Code is under the [MIT License](LICENSE). The Inter and JetBrains Mono fonts use the SIL Open Font License (see `fonts/`).

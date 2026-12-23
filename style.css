@@ -1,30 +1,38 @@
-/* Look: the "lingo" design system (github.com/bergside/awesome-design-skills, MIT). Green always means "happening now". */
-@font-face { font-family: Nunito; font-weight: 400 900; src: url(data:font/woff2;base64,__NUNITO__) format("woff2"); }
+/* Look: the Hatch design system. Colors, corners, blur and timing are its tokens. Green always means "happening now" or "done". */
+@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,__INTER__) format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 800; src: url(data:font/woff2;base64,__MONO__) format("woff2"); }
-:root { color-scheme: light dark; --canvas: light-dark(#f4f7f8, #18252b);
-  --surface: light-dark(#fff, #131f24); --soft: light-dark(#f7f7f7, #202f36); --line: light-dark(#e5e5e5, #37464f);
-  --text: light-dark(#3c3c3c, #f1f7fb); --dim: light-dark(#6b6b6b, #a9bac4); --link: light-dark(#0b73a8, #49c0f8);
-  --primary: #58cc02; --primary-edge: #46a302; --on-primary: #143300; --tint: light-dark(#e5f9d3, #203a22);
-  --danger: #ff4b4b; --danger-tint: light-dark(#ffe3e3, #4a2226); --danger-text: light-dark(#a81616, #ffb3b3);
-  --person: #ffc800; --trigger: #ff9600; --endpoint: #1cb0f6; --code: #8b9bab; --model: #ce82ff; --storage: #00b8a3; --external: #ff7ac6;
+:root { color-scheme: light dark; --bg: light-dark(#f4f4f4, #0f0f10);
+  --surface: light-dark(#fff, #1b1b1d); --surface-2: light-dark(#f7f7f7, #262629); --surface-3: light-dark(#ececec, #333337);
+  --border: light-dark(#ececec, #2e2e31); --border-strong: light-dark(#8a8a8a, #77777e);
+  --text: light-dark(#0a0a0a, #f5f5f5); --text-soft: light-dark(#444, #c8c8ce); --text-muted: light-dark(#666, #a6a6ad);
+  --action: light-dark(#0a0a0a, #f5f5f5); --action-hover: light-dark(#2c2c2c, #d9d9dc); --on-action: light-dark(#fff, #0f0f10); --focus: var(--action);
+  --accent: #9be15d; --accent-deep: light-dark(#1f9d55, #4cc27d); --accent-soft: light-dark(#e3f6d3, #23391b); --on-accent: #1b2a33; --success: light-dark(#177a41, #8fdb6a);
+  --danger: light-dark(#b3261e, #ff9a90); --danger-soft: light-dark(#ffe3e0, #46211f); --stripe: light-dark(#d4d4d4, #47474b);
+  /* Progress strip: thin lines for what is left, a warm-to-green fill for what is done */
+  --hatch: repeating-linear-gradient(90deg, var(--stripe) 0 1px, transparent 1px 7px);
+  --meter: linear-gradient(90deg, light-dark(#ffd6bd, #b8744d), light-dark(#ffeeb0, #b89a3f) 55%, light-dark(#cdf0a8, #6fa648));
+  /* Frosted surface, only for things that float over the page */
+  --glass: light-dark(#ffffffa8, #1b1b1d9e); --glass-edge: light-dark(#ffffffbf, #ffffff17); --blur: blur(28px) saturate(1.6); --scrim: light-dark(#14141447, #00000080);
+  --shadow-sm: 0 1px 2px light-dark(#0000000a, #0000004d); --shadow-md: 0 6px 20px light-dark(#00000014, #00000066); --shadow-lg: 0 18px 50px light-dark(#00000029, #0000008c);
+  --time-1: 120ms; --time-2: 200ms; --time-3: 340ms; --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.34, 1.45, .5, 1);
+  /* Kinds of part in the chart. Person and trigger are Hatch step colors, the rest are matched to them. */
+  --person: #ffd43b; --trigger: #ff9b54; --endpoint: #7cc4ff; --code: #bfc5cc; --model: #c9a8ff; --storage: #5fd0bd; --external: #ff9ec4;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+@media (prefers-reduced-transparency: reduce) { :root { --glass: var(--surface); --blur: none; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--surface); color: var(--text); font: 600 16px/1.5 Nunito, system-ui, sans-serif; }
-h1 { font-size: 18px; font-weight: 900; line-height: 1.2; margin: 0; } h2, h3, p, ol, pre { margin: 0; }
-button, select { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
-/* 3D button: a thick bottom edge that goes flat when pressed */
-.btn { min-height: 46px; padding: 8px 16px; background: var(--surface); border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 16px; font-weight: 800; }
-.btn:hover { background: var(--soft); }
-.btn:active { border-bottom-width: 2px; margin-top: 3px; min-height: 43px; }
-.btn[aria-pressed=true] { background: var(--tint); border-color: var(--primary); }
-.btn.go { background: var(--primary); border-color: var(--primary) var(--primary) var(--primary-edge); color: var(--on-primary); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+h1 { font-size: 18px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; margin: 0; } h2, h3, p, ol, pre { margin: 0; }
+button, select { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn, .ib { transition: background var(--time-1), color var(--time-1), transform var(--time-2) var(--ease-spring); } .btn:active, .ib:active { transform: scale(.96); }
+.btn { min-height: 44px; padding: 0 18px; background: var(--surface-2); border: 0; border-radius: 14px; font-weight: 600; } .btn:hover { background: var(--surface-3); }
+.btn.go { background: var(--action); color: var(--on-action); } .btn.go:hover { background: var(--action-hover); } .btn:disabled { background: var(--surface-3); color: var(--text-muted); cursor: not-allowed; }
 /* Dark mode switch. No saved choice = follow the computer's setting. */
 :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
-/* Square icon button */
-.ib { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--dim); }
-.ib:hover { background: var(--soft); color: var(--text); } .ib[aria-pressed=true] { background: var(--tint); color: var(--text); }
-.ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* Icon button */
+.ib { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--text-muted); }
+.ib:hover { background: var(--surface-3); color: var(--text); } .ib[aria-pressed=true] { background: var(--action); color: var(--on-action); }
+.ib svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #theme[aria-checked=true] .moon, #theme[aria-checked=false] .sun { display: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
