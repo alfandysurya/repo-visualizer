@@ -75,8 +75,10 @@ body.noside #side { transform: translateX(-320px); opacity: 0; visibility: hidde
 #upnext::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--accent-soft); transform-origin: 0 0; transform: scaleX(var(--n, 0)); } #upnext:hover, #upnext.soon { color: var(--text); }
 #panels { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 0 12px 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); } #panels.final { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .panel { min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--surface-2); border-radius: 18px; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s; } .panel.now { box-shadow: inset 0 0 0 2px var(--action); }
-.panel .phase { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 16px 4px; font-size: 13px; font-weight: 600; } .panel .phase::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
-.panel.now .phase { color: var(--text); } .panel.wait .phase::before { background: var(--surface-3); }
+.panel .phase { flex: none; } .phase button { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 8px 12px 0 16px; border: 0; border-radius: 18px; background: none; font-size: 13px; font-weight: 600; text-align: left; color: var(--text-muted); } .phase button:focus-visible { outline-offset: -4px; }
+.phase button::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--k); } .phase svg { width: 28px; height: 28px; margin-left: auto; padding: 6px; border-radius: 99px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: background var(--time-1), transform var(--time-2) var(--ease-spring); }
+.phase button:hover { color: var(--text); } .phase button:hover svg { background: var(--surface-3); transform: scale(1.1); }
+.panel.now .phase button { color: var(--text); } .panel.wait .phase button::before { background: var(--surface-3); }
 .panel .body { flex: 1; min-height: 0; overflow: auto; padding: 2px 16px 14px; margin: 2px; } .panel.wait .body { opacity: .3; }
 .panel h3 { font-size: 13px; font-weight: 400; color: var(--text-muted); } .panel h4 { margin: 2px 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }
 .panel h3 code { color: var(--text); font-size: 12px; overflow-wrap: anywhere; } .panel p { font-size: 15px; } .panel p.cap { font-size: 13px; }
@@ -106,6 +108,15 @@ pre.code i { display: inline-block; width: 52px; padding-right: 16px; text-align
 dialog { width: min(460px, calc(100vw - 32px)); border: 1px solid var(--glass-edge); border-radius: 28px; background: color-mix(in srgb, var(--surface) 55%, var(--glass)); color: var(--text); padding: 22px; box-shadow: var(--shadow-lg); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); animation: rise var(--time-3) var(--ease-out); }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.96); } }
 dialog::backdrop { background: var(--scrim); } dialog h2 { font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; } dialog form { margin-top: 20px; }
+/* One panel, large */
+dialog.wide { width: min(920px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: hidden; background: var(--surface); } dialog.wide[open] { display: flex; flex-direction: column; gap: 14px; }
+.wide header { display: flex; align-items: flex-start; gap: 12px; } .wide header h2 { flex: 1; min-width: 0; padding-top: 6px; overflow-wrap: anywhere; } .wide header .num { margin-right: 10px; background: var(--action); border-color: var(--action); color: var(--on-action); vertical-align: 3px; }
+.tabs { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface-2); } .tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: none; font-size: 14px; font-weight: 500; color: var(--text-muted); transition: background var(--time-2), color var(--time-2); }
+.tabs [aria-pressed=true] { background: light-dark(var(--surface), #4e4e52); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
+.read { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; border-radius: 14px; } .read h3 { font-size: 14px; font-weight: 400; color: var(--text-muted); } .read h3 code { color: var(--text); } .read h4 { margin: 4px 0 10px; font-size: 21px; font-weight: 600; letter-spacing: -.025em; line-height: 1.3; } .read p:not(.cap, .effect) { font-size: 17px; line-height: 1.6; } .read .body { animation: arrive var(--time-3) var(--ease-out); }
+.read .effect { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 99px; background: var(--danger-soft); color: var(--danger); font-size: 13px; font-weight: 600; } .read pre { font-size: 14px; } .read pre:not(.code) { padding: 16px; }
+.read pre:not(.code, .json) { background: var(--surface-2); } .read :is(pre.code, pre.json) { box-shadow: inset 0 0 0 1px var(--border); }
+.read pre.code { white-space: pre-wrap; } .read pre.code div { width: auto; } .read pre.code div > * { padding-left: 52px; } .read pre.code i { margin-left: -52px; }   /* long lines wrap here, after the line number */
 /* Big screen: details move to the right */
 @media (min-width: 1700px) { body { --r: 472px; } #controls { bottom: 16px; }
   #details { left: auto; top: 16px; width: 440px; height: auto; } #head { flex-wrap: wrap; padding: 16px 12px 12px 20px; } #head h2 { flex: 1 0 100%; } #upnext { max-width: 100%; margin-left: -8px; }
@@ -124,6 +135,7 @@ body.full { --r: 16px; } body.full #details { display: none; } body.full #contro
   body:not(.full) #details { order: 4; margin: 12px 8px 0; border-radius: 22px; } body:not(.full) #side { order: 5; display: block; padding: 12px 0 24px; background: none; border-radius: 0; }
   #side header { padding-left: 10px; } #steps { display: none; } #guide { flex-flow: row wrap; } #guide h2 { width: 100%; }
   #head { flex-wrap: wrap; padding: 16px 12px 12px 16px; } #head h2 { flex: 1 0 100%; } #upnext { max-width: 100%; min-height: 44px; margin-left: -4px; } #panels, #panels.final { grid-template-columns: minmax(0, 1fr); } .panel .body { overflow: visible; }
+  .phase button { min-height: 48px; } dialog.wide { width: 100vw; max-width: none; max-height: calc(100dvh - 24px); margin: auto 0 0; padding: 18px 16px; border-radius: 28px 28px 0 0; }
   #controls { gap: 0; } #controls .ib { height: 44px; } #where span { display: none; } }
 @media (max-width: 480px) { #now { display: block; } #now > span { display: block; } }
 /* Phone on its side: too low to keep the chart in place, so only the player stays */
@@ -312,9 +324,22 @@ function source(file, line) {
   const path = file.split('/').map(encodeURIComponent).join('/');
   return el('a', { textContent: text, target: '_blank', rel: 'noopener', href: D.repo.link.replace('{file}', () => path).replace('{line}', line || 1) });
 }
+function draw24(d) { const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
+/* One panel, large. The buttons on top switch between input, process and output. Playing goes on after closing. */
+function expand(phase) {
+  const box = $('info'), si = at(), s = flow.steps[si], all = panels(si), on = playing; pause(); draw();
+  const body = el('div', { className: 'read', tabIndex: 0 }), tabs = all.map(p => el('button', { textContent: p.dataset.phase, onclick: () => show(p) }));
+  const show = p => { tabs.forEach((t, k) => t.setAttribute('aria-pressed', all[k] === p)); body.style.setProperty('--k', p.style.getPropertyValue('--k')); body.setAttribute('aria-label', p.dataset.phase); body.replaceChildren(p.lastChild); p.append(body.firstChild.cloneNode(true)); body.scrollTop = 0; };
+  const close = el('button', { className: 'ib', title: 'Close (Esc)', onclick: () => box.close() }, draw24('M6 6l12 12M18 6L6 18')); close.setAttribute('aria-label', 'Close');
+  box.replaceChildren(el('header', {}, el('h2', {}, el('span', { className: 'num', textContent: s ? si + 1 : '★' }), s ? s.title : `Final result: ${flow.name}`), close), el('div', { className: 'tabs' }, ...tabs), body);
+  box.className = 'wide'; box.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], k = tabs.findIndex(t => t.getAttribute('aria-pressed') === 'true') + d; if (d && tabs[k]) { e.preventDefault(); show(all[k]); tabs[k].focus(); } };
+  box.onclick = e => { if (e.target === box) box.close(); };
+  box.addEventListener('close', () => { box.className = ''; box.onkeydown = box.onclick = null; if (on) play(); }, { once: true });
+  const first = all.find(p => p.dataset.phase === phase); show(first); box.showModal(); tabs[all.indexOf(first)].focus();
+}
 function panel(phase, part, head, title, ...kids) {
-  const p = el('div', { className: 'panel' }, el('h3', { className: 'phase', textContent: phase }), el('div', { className: 'body' }, el('h3', {}, ...[head].flat()), ...(title ? [el('h4', { textContent: title })] : []), ...kids));
-  p.style.setProperty('--k', `var(--${byId[part].kind})`); return p;
+  const p = el('div', { className: 'panel' }, el('h3', { className: 'phase' }, el('button', { title: `Expand ${phase.toLowerCase()} (E)`, onclick: () => expand(phase) }, phase, draw24('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'))), el('div', { className: 'body' }, el('h3', {}, ...[head].flat()), ...(title ? [el('h4', { textContent: title })] : []), ...kids));
+  p.dataset.phase = phase; p.style.setProperty('--k', `var(--${byId[part].kind})`); return p;
 }
 /* Step name, and a button that says what comes next. It fills up while the output is shown. */
 function drawHead(si) {
@@ -376,19 +401,21 @@ function showNode(n) {
     ...(n.file ? [el('p', { className: 'cap' }, source(n.file))] : []), el('form', { method: 'dialog' }, el('button', { className: 'btn', textContent: 'Close' })));
   $('info').showModal();
 }
-function drawPanels(si) {
-  const s = flow.steps[si]; $('panels').classList.toggle('final', !s);
-  if (!s) return $('panels').replaceChildren(
-    panel('Input', flow.steps[0].from, 'What started it', flow.trigger, ...example(flow.steps[0].sent)), panel('Output', flow.steps.at(-1).to, flow.final.label ? `What came out: ${flow.final.label}` : 'What came out', flow.outcome, ...example(flow.final)));
+function panels(si) {
+  const s = flow.steps[si];
+  if (!s) return [
+    panel('Input', flow.steps[0].from, 'What started it', flow.trigger, ...example(flow.steps[0].sent)), panel('Output', flow.steps.at(-1).to, flow.final.label ? `What came out: ${flow.final.label}` : 'What came out', flow.outcome, ...example(flow.final))];
   const code = [];
-  if (s.verified) { const pre = el('pre', { className: 'code', tabIndex: 0 }, el('div', {}, ...colorLines(s.snippet.lines.join('\n').replaceAll('\t', '    '), language(s.file)).map((l, i) => { const n = s.snippet.start + i;
+  if (s.verified) { const lines = s.snippet.lines.map(l => l.replaceAll('\t', '    ')), indent = Math.min(...lines.filter(l => l.trim()).map(l => l.search(/\S/)));   // the shared indent only takes up room
+    const pre = el('pre', { className: 'code', tabIndex: 0 }, el('div', {}, ...colorLines(lines.map(l => l.slice(indent)).join('\n'), language(s.file)).map((l, i) => { const n = s.snippet.start + i;
       return el(n === s.line ? 'mark' : 'span', {}, el('i', { textContent: n }), ...(l.length ? l : ['\u200b'])); })));
     code.push(el('p', { className: 'cap' }, 'Code: ', source(s.file, s.line)), pre);
   } else code.push(el('p', { className: 'cap warn', textContent: 'Not confirmed: the cited code line was not found in the repo.' }));
-  $('panels').replaceChildren(panel('Input', s.from, who('Sent by', s.from), s.sent.label, ...example(s.sent)),
+  return [panel('Input', s.from, who('Sent by', s.from), s.sent.label, ...example(s.sent)),
     panel('Process', s.to, who('Processed by', s.to), 'What it does', ...(s.changes ? [el('p', { className: 'effect', textContent: 'Changes or sends data' })] : []), el('p', { textContent: s.process }), ...code),
-    panel('Output', s.to, who('Made by', s.to), s.result.label, ...example(s.result)));
+    panel('Output', s.to, who('Made by', s.to), s.result.label, ...example(s.result))];
 }
+function drawPanels(si) { $('panels').classList.toggle('final', !flow.steps[si]); $('panels').replaceChildren(...panels(si)); }
 
 /* The whole picture depends only on pos, so play, scrub and step all use this one function. */
 function draw() {
@@ -460,7 +487,7 @@ $('prev').onclick = () => jump(-1); $('next').onclick = () => jump(1); $('play')
 $('scrub').oninput = e => go(+e.target.value); new ResizeObserver(() => { if (!moved) fit(); follow(); }).observe($('stage'));
 addEventListener('keydown', e => { if ($('info').open || /^(BUTTON|INPUT|SELECT|A)$/.test(e.target.tagName) && e.key === ' ' || /^(INPUT|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === ' ') { e.preventDefault(); $('play').click(); } else if (e.key === 'ArrowRight') jump(1); else if (e.key === 'ArrowLeft') jump(-1);
-  else if (e.key === '+' || e.key === '=') zoomMid(1.25); else if (e.key === '-') zoomMid(.8); else if (e.key === '0') fit(true); else if (e.key === 'f') $('full').click(); else if (e.key === 'b') $('toggle').click();
+  else if (e.key === '+' || e.key === '=') zoomMid(1.25); else if (e.key === '-') zoomMid(.8); else if (e.key === '0') fit(true); else if (e.key === 'f') $('full').click(); else if (e.key === 'b') $('toggle').click(); else if (e.key === 'e') expand($('panels').children[at() < flow.steps.length ? Math.floor(pos) % 3 : 1].dataset.phase);
   else if (e.key === 'Escape' && !document.fullscreenElement) full(false); });
 const h = new URLSearchParams(location.hash.slice(1));
 openFlow(D.flows[+h.get('flow')] ? +h.get('flow') : 0);
