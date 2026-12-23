@@ -40,7 +40,7 @@ Bitbucket and GitHub links · local folders · works offline once made</p>
 - **Tests** each one on your computer with fake data, on the code before the pull request, with it, and with the suggested fix.
 - **Ranks** them by how bad and how likely they are.
 - **Shows** each one as a short story in 4 steps. The proof, the fix and a comment to copy are one click away.
-- **Hands over** to Claude: "Copy fix prompt" gives Claude Code the problem, the suggested fix and a command that tests its work.
+- **Hands over** to Claude: "Copy prompt to fix" gives Claude Code the problem, the suggested fix and a command that tests its work.
 
 ```
 python3 review.py https://bitbucket.org/team/repo/pull-requests/12

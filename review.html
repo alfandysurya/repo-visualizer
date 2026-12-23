@@ -22,6 +22,7 @@ body { --l: 328px; } body.noside { --l: 16px; } body.noside #side { transform: t
 .risk { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 10px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--dim); }
 .risk:hover { background: var(--soft); color: var(--text); } .risk[aria-current] { background: var(--tint); color: var(--text); font-weight: 900; }
 .num { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--k); color: #1d1d1d; font-size: 13px; font-weight: 900; }
+#every { display: grid; gap: 4px; padding: 6px 14px 12px; border-top: 2px solid var(--line); } #every h2 { padding: 6px 4px 4px; } #every .btn { font-size: 15px; }
 #theme { position: fixed; z-index: 4; right: 16px; bottom: 16px; }
 /* Middle: title, story, right and wrong */
 #stage { position: fixed; left: var(--l); right: 16px; top: 84px; bottom: 0; overflow: auto; display: flex; transition: left .32s cubic-bezier(.3, .8, .3, 1); } body.open :is(#stage, #theme) { visibility: hidden; }
@@ -55,7 +56,7 @@ textarea { width: 100%; height: calc(100dvh - 330px); min-height: 200px; resize:
 <body>
 <aside id="side" class="float">
   <header><a href="/" id="home">&lsaquo; Home</a><h1 id="name"></h1><p id="about"></p></header>
-  <p id="verdict"></p><nav id="risks" aria-label="Risks, biggest first"></nav>
+  <p id="verdict"></p><nav id="risks" aria-label="Risks, biggest first"></nav><footer id="every" hidden></footer>
 </aside>
 <button class="ib" id="toggle" aria-controls="side" aria-expanded="true" aria-label="Risk list" title="Show or hide the risk list (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button>
 <button class="ib" id="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><path d="M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/></svg></button>
@@ -90,6 +91,9 @@ async function copy(text, b) { const old = b.dataset.name ||= b.textContent;
 const button = (name, text, cls = 'btn', title = '') => { const b = el('button', { className: cls, textContent: name, title, onclick: () => copy(text(), b) }); return b; };
 const para = t => t && el('p', { textContent: t }), cap = t => t && el('p', { className: 'cap', textContent: t });
 
+// What covers the whole pull request sits with the list, not with one risk. Older problems are left out.
+if (fresh.length > 1) { $('every').hidden = false; $('every').append(el('h2', { textContent: `All ${fresh.length} new risks` }), button('Copy prompt to fix all', () => D.prompt, 'btn', 'One prompt for all new risks. Paste it in Claude Code'), button('Copy all comments', () => fresh.map(([r]) => r.message).join('\n\n---\n\n'), 'tab', 'One comment with all new risks')); }
+
 const TABS = {
   Proof: r => [
     r.runs.pr && el('div', { className: 'runs' }, ...[['Before this PR', 'base'], ['This PR', 'pr'], ['With the fix', 'fixed']].map(([t, k]) => el('div', { className: r.runs[k].state }, el('small', { textContent: t }), el('b', { textContent: k === 'base' && r.runs[k].state === 'broken' ? 'New code, nothing to compare' : RAN[r.runs[k].state] })))),
@@ -98,10 +102,10 @@ const TABS = {
     el('details', {}, el('summary', { textContent: 'More about this test and the size of the risk' }), cap(r.fake_data && 'Fake data: ' + r.fake_data), cap(r.duckdb && 'The SQL ran in DuckDB, not in BigQuery. Small differences are possible.'), cap(r.check_instead && 'Check in staging: ' + r.check_instead),
       cap(`How bad: ${r.impact}. ${r.impact_why}`), cap(`How likely: ${r.likelihood}. ${r.likelihood_why}`), r.test && el('pre', { className: 'code', textContent: r.test }))],
   Fix: r => { const place = `${r.file}:${r.line || '?'}`, url = D.pr.link && r.line && D.pr.link.replace('{file}', () => r.file.split('/').map(encodeURIComponent).join('/')).replace('{line}', r.line);
-    return [fresh.length > 1 && el('div', { className: 'row' }, button('Copy prompt to fix all', () => D.prompt, 'btn', 'One prompt for every new risk of this pull request')), para(r.fix || 'No fix was suggested.'), el('p', { className: 'cap' }, url ? el('a', { href: url, target: '_blank', rel: 'noopener', textContent: place }) : place), !r.verified && cap('The quoted line was not found in the code. Read this one with care.'), r.diff && r.runs.fixed?.state !== 'fine' && cap('This fix is not confirmed by a test.'),
+    return [para(r.fix || 'No fix was suggested.'), el('p', { className: 'cap' }, url ? el('a', { href: url, target: '_blank', rel: 'noopener', textContent: place }) : place), !r.verified && cap('The quoted line was not found in the code. Read this one with care.'), r.diff && r.runs.fixed?.state !== 'fine' && cap('This fix is not confirmed by a test.'),
       r.diff ? el('pre', { className: 'code' }, ...r.diff.split('\n').filter(l => !/^(---|\+\+\+) /.test(l)).map(l => el('i', { className: l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : '', textContent: l + '\n' }))) : r.snippet && el('pre', { className: 'code', textContent: r.snippet.lines.join('\n') })]; },
   'PR comment': r => { const box = el('textarea', { value: r.message, spellcheck: false, ariaLabel: 'Comment text', oninput: () => r.message = box.value });
-    return [box, el('div', { className: 'row' }, button('Copy comment', () => r.message, 'btn go'), R.length > 1 && button('Copy all comments', () => R.filter(x => !hidden(x)).map(x => x.message).join('\n\n---\n\n')))]; },
+    return [box, el('div', { className: 'row' }, button('Copy comment', () => r.message, 'btn go'))]; },
 };
 const move = d => show((now + d + R.length) % R.length);
 function open(name) {
@@ -124,7 +128,7 @@ function show(i) {
       el('p', { id: 'example', className: 'cap', textContent: 'An example with made-up values.' }))] : []));
   const go = (d, path, name) => { const b = el('button', { className: 'ib', ariaLabel: name, title: `${name} (${d > 0 ? 'Down' : 'Up'} arrow)`, disabled: R.length < 2, onclick: () => { move(d); $('pick').querySelectorAll('button')[d > 0 ? 1 : 0].focus(); } }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; return b; };
   $('bar').replaceChildren(el('div', { id: 'pick' }, go(-1, 'M14.500 5l-7 7 7 7', 'Previous risk'), `Risk ${i + 1} of ${R.length}`, go(1, 'M9.500 5l7 7-7 7', 'Next risk')), el('hr'),
-    ...Object.keys(TABS).map(name => el('button', { className: 'tab', textContent: name, onclick: () => open(tab === name ? '' : name) })), el('span', { className: 'gap' }), button('Copy fix prompt', () => r.prompt, 'btn go', 'Paste it in Claude Code to fix this risk'),
+    ...Object.keys(TABS).map(name => el('button', { className: 'tab', textContent: name, onclick: () => open(tab === name ? '' : name) })), el('span', { className: 'gap' }), button(`Copy prompt to fix risk ${i + 1}`, () => r.prompt, 'btn go', 'Only this risk. Paste it in Claude Code'),
     el('button', { className: 'ib', id: 'close', ariaLabel: 'Close, back to the story', title: 'Close, back to the story (Esc)', textContent: '✕', onclick: () => open('') }));
   open(tab);
 }
