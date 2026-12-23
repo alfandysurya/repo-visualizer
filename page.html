@@ -115,10 +115,23 @@ dialog.wide { width: min(920px, calc(100vw - 32px)); max-height: calc(100dvh - 4
 .wide header { display: flex; align-items: flex-start; gap: 12px; } .wide header h2 { flex: 1; min-width: 0; padding-top: 6px; overflow-wrap: anywhere; } .wide header .num { margin-right: 10px; background: var(--action); border-color: var(--action); color: var(--on-action); vertical-align: 3px; }
 .tabs { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface-2); } .tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: none; font-size: 14px; font-weight: 500; color: var(--text-muted); transition: background var(--time-2), color var(--time-2); }
 .tabs [aria-pressed=true] { background: light-dark(var(--surface), #4e4e52); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
-.read { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; border-radius: 14px; } .read h3 { font-size: 14px; font-weight: 400; color: var(--text-muted); } .read h3 code { color: var(--text); } .read h4 { margin: 4px 0 10px; font-size: 21px; font-weight: 600; letter-spacing: -.025em; line-height: 1.3; } .read p:not(.cap, .effect) { font-size: 17px; line-height: 1.6; } .read .body { animation: arrive var(--time-3) var(--ease-out); }
+.read { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; border-radius: 14px; } .read h3 { font-size: 14px; font-weight: 400; color: var(--text-muted); } .read h3 code { color: var(--text); } .read h4 { margin: 4px 0 10px; font-size: 21px; font-weight: 600; letter-spacing: -.025em; line-height: 1.3; } .read p:not(.cap, .effect) { font-size: 17px; line-height: 1.6; } .read .body { animation: arrive var(--time-3) var(--ease-out); }
 .read .effect { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 99px; background: var(--danger-soft); color: var(--danger); font-size: 13px; font-weight: 600; } .read pre { font-size: 14px; } .read pre:not(.code) { padding: 16px; }
 .read pre:not(.code, .json) { background: var(--surface-2); } .read :is(pre.code, pre.json) { box-shadow: inset 0 0 0 1px var(--border); }
 .read pre.code { white-space: pre-wrap; } .read pre.code div { width: auto; } .read pre.code div > * { padding-left: 52px; } .read pre.code i { margin-left: -52px; }   /* long lines wrap here, after the line number */
+/* Small piece of the chart in the large panel. Green = the part that the open tab is about, like in the chart. */
+.mini { flex: none; position: relative; display: flex; align-items: center; padding: 14px 14px 44px; border-radius: 18px; background: radial-gradient(light-dark(#d4d4d4, #3a3a3e) 1.2px, transparent 1.3px) 0 0 / 20px 20px var(--bg); }
+.part { position: relative; flex: 0 1 236px; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); font-size: 15px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; transition: background var(--time-2); }
+.part span { min-width: 0; overflow-wrap: anywhere; } .part small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 11.5px; font-weight: 400; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .part .addr { font-family: var(--mono); }
+.wire { position: relative; flex: 1 1 60px; min-width: 60px; height: 26px; display: grid; place-items: center; } .wire::before { content: ""; position: absolute; left: 0; right: 9px; height: 3px; background: var(--accent); } .wire::after { content: ""; position: absolute; right: 0; border: solid transparent; border-width: 7px 0 7px 11px; border-left-color: var(--accent); }
+.wire .num { position: relative; z-index: 1; white-space: nowrap; } .wire svg { display: none; position: absolute; left: calc(var(--at) - 9px); width: 18px; height: 18px; fill: none; stroke: var(--accent-deep); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: run 2.1s linear infinite; }
+.wire svg:nth-child(1) { --at: 15%; animation-delay: 0s; } .wire svg:nth-child(2) { --at: 40%; animation-delay: -.7s; } .wire svg:nth-child(3) { --at: 75%; animation-delay: -1.4s; } @keyframes run { from { left: -4px; opacity: 0; } 15%, 80% { opacity: 1; } to { left: calc(100% - 18px); opacity: 0; } }
+[data-phase=Input] > .part:first-child, .mini:not([data-phase=Input]) > .wire + .part { background: light-dark(#f1fbe8, #1c2f16); border-color: transparent; outline: 2px solid var(--accent-deep); outline-offset: -1px; }
+.mini[data-phase=Input] .wire::before { height: 12px; background: color-mix(in srgb, var(--accent) 45%, var(--bg)); } .mini[data-phase=Input] .wire::after { border-left-color: var(--accent-deep); } .mini[data-phase=Input] .wire svg { display: block; } .mini[data-phase=Input] .wire .num { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.mini[data-phase=Process] > .wire + .part::after { content: ""; position: absolute; inset: -7px; border: 3px solid var(--accent-deep); border-radius: 24px; opacity: .5; animation: pulse 1.2s linear infinite; } @keyframes pulse { from { opacity: 1; transform: scale(.97); } to { opacity: 0; transform: scale(1.04); } }
+.mini .tag { left: 50%; top: auto; bottom: 9px; translate: -50% 0; max-width: calc(100% - 28px); animation: pop var(--time-3) var(--ease-spring); } .mini[data-phase=Output] .tag { left: auto; right: 14px; translate: none; animation-name: pop2; } @keyframes pop { from { opacity: 0; transform: translateX(-40px); } } @keyframes pop2 { from { opacity: 0; transform: translateY(-14px) scale(.8); } }
+@media (max-width: 350px) { .part .icon { display: none; } #controls .ib { width: 34px; } #controls #speed { width: 34px; } #track { padding: 0 4px 0 8px; } #now { font-size: 12px; } }
+@media (max-height: 480px) { .mini { display: none; } }
 /* Big screen: details move to the right */
 @media (min-width: 1700px) { body { --r: 472px; } #controls { bottom: 16px; }
   #details { left: auto; top: 16px; width: 440px; height: auto; } #head { flex-wrap: wrap; padding: 16px 12px 12px 20px; } #head h2 { flex: 1 0 100%; } #upnext { max-width: 100%; margin-left: -8px; }
@@ -137,11 +150,16 @@ body.full { --r: 16px; } body.full #details { display: none; } body.full #contro
   body:not(.full) #details { order: 4; margin: 12px 8px 0; border-radius: 22px; } body:not(.full) #side { order: 5; display: block; padding: 12px 0 24px; background: none; border-radius: 0; }
   #side header { padding-left: 10px; } #steps { display: none; } #guide { flex-flow: row wrap; } #guide h2 { width: 100%; }
   #head { flex-wrap: wrap; padding: 16px 12px 12px 16px; } #head h2 { flex: 1 0 100%; } #upnext { max-width: 100%; min-height: 44px; margin-left: -4px; } #panels, #panels.final { grid-template-columns: minmax(0, 1fr); } .panel .body { overflow: visible; }
+  .part { flex: 1 1 0; padding: 8px; gap: 8px; font-size: 14px; } .part .icon { width: 28px; height: 28px; } .part .icon svg { width: 17px; height: 17px; } .wire { flex: 0 0 72px; } .mini { padding: 12px 12px 42px; }
   .phase button { min-height: 48px; } dialog.wide { width: 100vw; max-width: none; max-height: calc(100dvh - 24px); margin: auto 0 0; padding: 18px 16px; border-radius: 28px 28px 0 0; }
   #controls { gap: 0; } #controls .ib { height: 44px; } #where span { display: none; } }
 @media (max-width: 480px) { #now { display: block; } #now > span { display: block; } }
 /* Phone on its side: too low to keep the chart in place, so only the player stays */
 @media (max-width: 850px) and (max-height: 500px) { body:not(.full) #stage { position: relative; } body:not(.full) #controls { top: 0; } }
+/* The player inside the large panel */
+body dialog.wide #controls { position: static; flex: none; inset: auto; margin: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; }
+.wide #bar i { background: var(--surface-2); }
+@media (max-height: 640px) { dialog.wide[open] { gap: 8px; padding-block: 12px; } .mini { padding-block: 8px 38px; } }
 </style>
 <script>__THEME__</script>
 </head>
@@ -282,7 +300,7 @@ function place(glide) { $('world').classList.toggle('glide', !!glide); $('world'
 function free() {
   const st = $('stage').getBoundingClientRect(), full = document.body.classList.contains('full');
   if (phone.matches && !full) return { l: 0, t: 0, r: st.width, b: st.height };
-  return { l: document.body.classList.contains('noside') ? 12 : $('side').offsetLeft + $('side').offsetWidth, t: 8, r: $('tools').getBoundingClientRect().left, b: $('controls').getBoundingClientRect().top };
+  return { l: document.body.classList.contains('noside') ? 12 : $('side').offsetLeft + $('side').offsetWidth, t: 8, r: $('tools').getBoundingClientRect().left, b: ($('hole') || $('controls')).getBoundingClientRect().top };
 }
 function fit(glide) {
   const a = free(), w = a.r - a.l, h = a.b - a.t; moved = false;
@@ -327,17 +345,43 @@ function source(file, line) {
   return el('a', { textContent: text, target: '_blank', rel: 'noopener', href: D.repo.link.replace('{file}', () => path).replace('{line}', line || 1) });
 }
 function draw24(d) { const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
-/* One panel, large. The buttons on top switch between input, process and output. Playing goes on after closing. */
+/* The piece of the chart that an open panel is about: two parts and the line between them. For the final result, the first and the last part. */
+function mini(s) {
+  const [a, b] = (s ? [s.from, s.to] : [flow.steps[0].from, flow.steps.at(-1).to]).map(id => byId[id]), sent = (s || flow.steps[0]).sent.label, made = (s ? s.result : flow.final).label;
+  const part = n => el('div', { className: 'part' }, icon(n.kind), el('span', {}, n.label, el('small', n.detail ? { className: 'addr', textContent: n.detail } : { textContent: KIND[n.kind][0] })));
+  const label = el('div', { className: 'tag' }), box = el('div', { className: 'mini' }, part(a), el('div', { className: 'wire' }, ...[0, 1, 2].map(() => draw24('M9 6l6 6-6 6')), s ? num(flow.steps.indexOf(s), s) : el('span', { className: 'num', textContent: `${flow.steps.length} steps` })), part(b), label);
+  box.setAttribute('role', 'img');
+  box.show = phase => { box.dataset.phase = phase; label.textContent = phase === 'Input' ? sent : phase === 'Output' ? made : ''; label.hidden = !label.textContent;
+    box.setAttribute('aria-label', phase === 'Input' ? `${a.label} sends ${sent || 'data'} to ${b.label}` : phase === 'Process' ? `${b.label} works on ${sent || 'it'}` : `${b.label} makes ${made || 'the result'}`); };
+  return box;
+}
+/* One panel, large, with the player in it. Opening pauses, so there is time to read. The position of the player decides what it shows, so play, back, next and the strip all work. */
+let reader = null;
 function expand(phase) {
-  const box = $('info'), si = at(), s = flow.steps[si], all = panels(si), on = playing; pause(); draw();
-  const body = el('div', { className: 'read', tabIndex: 0 }), tabs = all.map(p => el('button', { textContent: p.dataset.phase, onclick: () => show(p) }));
-  const show = p => { tabs.forEach((t, k) => t.setAttribute('aria-pressed', all[k] === p)); body.style.setProperty('--k', p.style.getPropertyValue('--k')); body.setAttribute('aria-label', p.dataset.phase); body.replaceChildren(p.lastChild); p.append(body.firstChild.cloneNode(true)); body.scrollTop = 0; };
-  const close = el('button', { className: 'ib', title: 'Close (Esc)', onclick: () => box.close() }, draw24('M6 6l12 12M18 6L6 18')); close.setAttribute('aria-label', 'Close');
-  box.replaceChildren(el('header', {}, el('h2', {}, el('span', { className: 'num', textContent: s ? si + 1 : '★' }), s ? s.title : `Final result: ${flow.name}`), close), el('div', { className: 'tabs' }, ...tabs), body);
-  box.className = 'wide'; box.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], k = tabs.findIndex(t => t.getAttribute('aria-pressed') === 'true') + d; if (d && tabs[k]) { e.preventDefault(); show(all[k]); tabs[k].focus(); } };
-  box.onclick = e => { if (e.target === box) box.close(); };
-  box.addEventListener('close', () => { box.className = ''; box.onkeydown = box.onclick = null; if (on) play(); }, { once: true });
-  const first = all.find(p => p.dataset.phase === phase); show(first); box.showModal(); tabs[all.indexOf(first)].focus();
+  const box = $('info'), player = $('controls'), r = player.getBoundingClientRect(), hole = el('div', { id: 'hole' }); let resume = playing, tall = 0, shown = '', now = phase;
+  // Something of the same size stays behind, so the page and the chart do not move
+  hole.style.cssText = phone.matches && !document.body.classList.contains('full') ? `order: 3; flex: none; position: sticky; top: ${getComputedStyle(player).top}; height: ${r.height}px` : `position: fixed; visibility: hidden; left: ${r.left}px; top: ${r.top}px; width: ${r.width}px; height: ${r.height}px`;
+  pause(); draw(); player.replaceWith(hole); box.replaceChildren(player); box.className = 'wide'; box.showModal();
+  reader = want => {
+    const si = at(), s = flow.steps[si], ph = Math.floor(pos) % 3; if (shown === si + ':' + (s ? ph : 0)) return;
+    if (shown.split(':')[0] === String(si)) { shown = si + ':' + ph; return box.show(ph); }
+    shown = si + ':' + (s ? ph : 0);
+    const all = panels(si), piece = mini(s), body = el('div', { className: 'read', tabIndex: 0 }), focus = box.querySelector('.tabs')?.contains(document.activeElement);
+    const tabs = all.map((p, k) => el('button', { textContent: p.dataset.phase, onclick: () => { if (s) go(si * 3 + k + .5); else box.show(k); resume = false; } }));
+    const close = el('button', { className: 'ib', title: 'Close (Esc)', onclick: () => box.close() }, draw24('M6 6l12 12M18 6L6 18')); close.setAttribute('aria-label', 'Close');
+    box.show = k => { now = all[k].dataset.phase; piece.show(now); tabs.forEach((t, i) => t.setAttribute('aria-pressed', i === k)); body.setAttribute('aria-label', now); body.replaceChildren(all[k].lastChild.cloneNode(true)); body.scrollTop = 0; };
+    [...box.children].forEach(c => c === player || c.remove());
+    box.prepend(el('header', {}, el('h2', {}, el('span', { className: 'num', textContent: s ? si + 1 : '★' }), s ? s.title : `Final result: ${flow.name}`), close), piece, el('div', { className: 'tabs' }, ...tabs), body);
+    all.forEach((_, k) => { box.show(k); tall = Math.max(tall, body.scrollHeight); }); body.style.flexBasis = tall + 'px';   // as tall as the longest so far, so the player stays in place
+    const k = want ? all.findIndex(p => p.dataset.phase === want) : s ? ph : 1; box.show(k); if (want || focus) tabs[k].focus();
+  };
+  if (at() < flow.steps.length) go(at() * 3 + PHASE.indexOf(phase) + (Math.floor(pos) % 3 === PHASE.indexOf(phase) ? pos % 1 : .5));
+  shown = ''; reader(phase);
+  box.onkeydown = e => { if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); jump(d); resume = false; } else if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { e.preventDefault(); $('play').click(); } };
+  box.onclick = e => { if (e.target === box) box.close(); else if (player.contains(e.target)) resume = false; };   // the reader took over the player, so closing does not start it
+  box.addEventListener('close', () => { reader = null; box.className = ''; box.onkeydown = box.onclick = null; hole.replaceWith(player); box.replaceChildren(); if (!moved) fit(); follow();
+    $('panels').querySelector(`[data-phase=${now}] button`)?.focus({ preventScroll: true }); if (resume) play(); }, { once: true });
 }
 function panel(phase, part, head, title, ...kids) {
   const p = el('div', { className: 'panel' }, el('h3', { className: 'phase' }, el('button', { title: `Expand ${phase.toLowerCase()} (E)`, onclick: () => expand(phase) }, phase, draw24('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'))), el('div', { className: 'body' }, el('h3', {}, ...[head].flat()), ...(title ? [el('h4', { textContent: title })] : []), ...kids));
@@ -451,6 +495,7 @@ function draw() {
   $('scrub').value = pos; $('bar').style.setProperty('--p', pos / total()); $('where').replaceChildren(...(s ? [`Step ${si + 1} of ${flow.steps.length}, ${PHASE[ph]}`, el('span', { textContent: ': ' + s.title })] : ['Final result']));
   $('time').textContent = `${clock(starts[i] + duration(i) * t)} / ${clock(starts.at(-1))}`;
   $('scrub').setAttribute('aria-valuetext', $('where').textContent);
+  reader?.();
 }
 /* Small arrows on the line in use. They have their own clock, so they keep moving while a part works and while paused. */
 function arrows(now) { if (view.along) view.chevs.forEach((c, k) => { const p = view.along((k + (still ? .5 : now / 700 % 1)) / view.chevs.length); c.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(p.dy, p.dx) * 180 / Math.PI})`); }); }
