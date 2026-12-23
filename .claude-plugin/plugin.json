@@ -1,7 +1,7 @@
 {
   "name": "repo-visualizer",
   "description": "Explains a git repo as an animated page: what is sent, how it is processed, what comes out.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": { "name": "alfandysurya" },
   "repository": "https://github.com/alfandysurya/repo-visualizer",
   "license": "MIT",

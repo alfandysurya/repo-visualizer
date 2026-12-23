@@ -71,6 +71,7 @@ Without the web page:
 ```
 python3 explain.py <folder or link>
 python3 explain.py <folder or link> --focus "the checkout flow"
+python3 explain.py <folder or link> --refresh   # new page although nothing changed
 python3 explain.py --render <name>.json     # rebuild a page, no Claude call
 ```
 

@@ -12,11 +12,16 @@ Replace `<skill>` with the folder of this file.
 |---|---|
 | Explain a repo | `python3 <skill>/explain.py <local folder or link>` |
 | One part of a big repo | add `--focus "the checkout flow"` |
+| New page although nothing changed | add `--refresh`, only when the user asks for it |
 | Page where the user pastes links | `python3 <skill>/serve.py` in the background, then give the user http://localhost:8765 |
 | Rebuild a saved page after a template change | `python3 <skill>/explain.py --render <name>.json` (next to the page) |
 
 - A run takes 1 to 3 minutes. Run it in the background or with a 10 minute timeout. It prints the page path and opens it.
   Add `--no-open` when the user did not ask to see it now.
+- Always run the command, also for a repo you explained before. The same commit and focus show the saved page again in
+  seconds. A new commit gives a new page.
+- Add `--focus` only when the user names a part. Keep it to a few plain words, and use the same words for the same part:
+  `ls` the folder of an earlier page to see them. Other words give a new page.
 - It explains the last commit, not uncommitted changes. Pull request links do not work; use the branch link.
 - `--claude claude2` or `--claude claude` picks the login. Without it, the tool uses `claude2` when that command exists.
 - "No start-to-end flow found" is an answer, not a crash. Tell the user the reason and offer `--focus` on one part.

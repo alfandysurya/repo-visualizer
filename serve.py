@@ -19,7 +19,7 @@ POOL = ThreadPoolExecutor(2)
 
 def run(job, args):
     try:
-        job["page"] = generate(args, say=job["log"].append, reuse=True).stem
+        job["page"] = generate(args, say=job["log"].append).stem
     except (SystemExit, Exception) as e:
         job["error"] = str(e) or type(e).__name__
 
@@ -34,7 +34,7 @@ def start(link, focus, args):
                 return i
         i = uuid.uuid4().hex
         JOBS[i] = {"key": (link, focus), "log": [], "page": None, "error": None, "start": time.time()}
-    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, claude=args.claude, model=args.model))
+    POOL.submit(run, JOBS[i], argparse.Namespace(source=link, focus=focus, claude=args.claude, model=args.model, refresh=False))
     return i
 
 
