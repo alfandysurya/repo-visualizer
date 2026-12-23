@@ -1,6 +1,6 @@
 /* Look: the "Hatch" design system. These are its token values, light first and dark second. */
 @font-face { font-family: "Inter Variable"; font-weight: 100 900; font-display: swap; src: url(inter.woff2) format("woff2"); }
-:root { color-scheme: light dark;
+:root { color-scheme: light;
   --bg: light-dark(#f4f4f4, #0f0f10); --surface: light-dark(#fff, #1b1b1d); --surface-2: light-dark(#f7f7f7, #262629); --surface-3: light-dark(#ececec, #333337);
   --border: light-dark(#ececec, #2e2e31); --border-strong: light-dark(#8a8a8a, #77777e);
   --text: light-dark(#0a0a0a, #f5f5f5); --text-soft: light-dark(#444, #c8c8ce); --text-muted: light-dark(#666, #a6a6ad);
@@ -14,7 +14,7 @@
   --sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Colors of the kinds of parts, the same as on the example pages */
   --person: #ffc800; --trigger: #ff9600; --endpoint: #1cb0f6; --code: #8b9bab; --model: #ce82ff; --storage: #00b8a3; --external: #ff7ac6; }
-:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+:root[data-theme=dark] { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
