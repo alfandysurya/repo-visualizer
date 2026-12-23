@@ -1,0 +1,633 @@
+{
+ "summary": "A command-line tool for people who use two Claude Code accounts, personal and work, on one computer. It moves chats between the accounts and lets a chat use a connector that only the other account has.",
+ "nodes": [
+  {
+   "id": "you",
+   "label": "You",
+   "detail": "",
+   "description": "The person chatting in Claude Code.",
+   "file": "",
+   "kind": "person"
+  },
+  {
+   "id": "chat",
+   "label": "Your Claude chat",
+   "detail": "skills/clam",
+   "description": "A Claude Code chat with the clam skill, which tells it which clam command to run.",
+   "file": "skills/clam/SKILL.md",
+   "kind": "model"
+  },
+  {
+   "id": "command",
+   "label": "clam command",
+   "detail": "clam switch / route / ask",
+   "description": "The command-line tool that the chat runs for you.",
+   "file": "claude_accounts.py",
+   "kind": "endpoint"
+  },
+  {
+   "id": "mover",
+   "label": "Mover",
+   "detail": "move()",
+   "description": "A separate process that moves one chat after its reply has ended.",
+   "file": "claude_accounts.py",
+   "kind": "code"
+  },
+  {
+   "id": "files",
+   "label": "Chat files",
+   "detail": "~/.claude/jobs/<id>",
+   "description": "The folder with the state and files of one background chat.",
+   "file": "",
+   "kind": "storage"
+  },
+  {
+   "id": "cli",
+   "label": "Claude Code",
+   "detail": "claude",
+   "description": "Anthropic's own command. It stops, removes and resumes chats.",
+   "file": "",
+   "kind": "external"
+  },
+  {
+   "id": "mac",
+   "label": "Mac notification",
+   "detail": "osascript",
+   "description": "The message that macOS shows on your screen.",
+   "file": "",
+   "kind": "external"
+  },
+  {
+   "id": "catalog",
+   "label": "Connector list",
+   "detail": "route.json",
+   "description": "A saved list of which account has which connector and tools.",
+   "file": "claude_route.py",
+   "kind": "storage"
+  },
+  {
+   "id": "runner",
+   "label": "Small helper model",
+   "detail": "claude -p --model haiku",
+   "description": "A small Claude model, started on the account that has the connector.",
+   "file": "claude_route.py",
+   "kind": "model"
+  },
+  {
+   "id": "jira",
+   "label": "Jira connector",
+   "detail": "getJiraIssue",
+   "description": "The Jira connection of the work account.",
+   "file": "",
+   "kind": "external"
+  },
+  {
+   "id": "answers",
+   "label": "Saved answers",
+   "detail": "ask/results",
+   "description": "Full connector results, kept for 7 days.",
+   "file": "claude_route.py",
+   "kind": "storage"
+  }
+ ],
+ "flows": [
+  {
+   "name": "Move a chat to work",
+   "trigger": "You ask a background chat on the personal account to switch to work.",
+   "outcome": "The same chat runs on the work account, with its name and history.",
+   "final": {
+    "label": "Moved chat",
+    "example": "fix-login-bug\nID:      7c9e6a21\naccount: work"
+   },
+   "steps": [
+    {
+     "from": "you",
+     "to": "chat",
+     "title": "Ask to switch",
+     "changes": false,
+     "sent": {
+      "label": "Your message",
+      "example": "switch to work"
+     },
+     "process": "The clam skill tells Claude which command fits. Claude runs it once, as the last thing in its reply.",
+     "result": {
+      "label": "Command to run",
+      "example": "clam switch work"
+     },
+     "file": "skills/clam/SKILL.md",
+     "quote": "| Move this chat | `clam switch work` (`personal`, `other`, `best` = most usage left) |",
+     "near": 15,
+     "verified": true,
+     "line": 15,
+     "snippet": {
+      "start": 12,
+      "lines": [
+       "|---|---|",
+       "| Which account, usage | `clam status` (`▶` = this chat) |",
+       "| Login of every chat | `clam list` |",
+       "| Move this chat | `clam switch work` (`personal`, `other`, `best` = most usage left) |",
+       "| Move, then do their request | `clam switch work --then \"<their words>\"` |",
+       "| Move another chat | `clam switch work --session <ID or name>` |",
+       "| New chat | `clam switch work --new` |",
+       "| Rename shown name / own command | `clam rename work <name>` / `clam command work <cmd>` |",
+       ""
+      ]
+     }
+    },
+    {
+     "from": "chat",
+     "to": "command",
+     "title": "Run the switch",
+     "changes": false,
+     "sent": {
+      "label": "Command",
+      "example": "clam switch work\nchat ID: 7c9e6a21"
+     },
+     "process": "Finds this chat and the account it is on. It stops here if the chat is already on work or cannot be moved.",
+     "result": {
+      "label": "Planned move",
+      "example": "from: personal\nto:   work"
+     },
+     "file": "claude_accounts.py",
+     "quote": "to = pick(words[0] if words else \"other\", frm, now)",
+     "near": 685,
+     "verified": true,
+     "line": 685,
+     "snippet": {
+      "start": 682,
+      "lines": [
+       "    s = find(ref or mine, everything)",
+       "    st = job(s[\"id\"])",
+       "    frm = job_account(st)",
+       "    to = pick(words[0] if words else \"other\", frm, now)",
+       "    if frm == to:",
+       "        return print(\"%s is already on %s. Nothing to do.\" % (\"This chat\" if s[\"id\"] == mine else s.get(\"name\"), label_of(to)))",
+       "    bad = why_not(s, st)",
+       "    if bad:",
+       "        sys.exit(\"Not moved: %s.\\nStart a new chat on %s instead: clam switch %s --new\" % (bad, label_of(to), to))"
+      ]
+     }
+    },
+    {
+     "from": "command",
+     "to": "mover",
+     "title": "Hand over to the mover",
+     "changes": false,
+     "sent": {
+      "label": "Move request",
+      "example": "move 7c9e6a21 claude2"
+     },
+     "process": "A chat cannot stop itself halfway through a reply, so a separate process takes over. It waits until the chat is idle twice in a row, for at most 15 minutes.",
+     "result": {
+      "label": "Idle chat",
+      "example": "7c9e6a21: idle, idle"
+     },
+     "file": "claude_accounts.py",
+     "quote": "queue_move(s[\"id\"], to, prompt, full)",
+     "near": 699,
+     "verified": true,
+     "line": 699,
+     "snippet": {
+      "start": 696,
+      "lines": [
+       "        ok, msg = move(s[\"id\"], to, prompt, full)",
+       "        print(\"%s: %s%s.\" % (s.get(\"name\"), msg, \"\" if \"new ID\" in msg else \" (ID %s)\" % s[\"id\"]))",
+       "        return 0 if ok else 1",
+       "    queue_move(s[\"id\"], to, prompt, full)",
+       "    print(\"Moving this chat from %s to %s when this reply ends. Same chat, same name, %s; no copy.\\n\"",
+       "          \"It closes for a few seconds. Then open it again from the session list,\\n\"",
+       "          \"or in a normal terminal (no !): claude attach %s\" % (label_of(frm), label_of(to), \"same ID (%s)\" % s[\"id\"] if new_id(s) == s[\"id\"] else",
+       "             \"new ID %s (this chat was cleared once)\" % new_id(s), new_id(s)))",
+       ""
+      ]
+     }
+    },
+    {
+     "from": "mover",
+     "to": "cli",
+     "title": "Stop the chat",
+     "changes": false,
+     "sent": {
+      "label": "Stop command",
+      "example": "claude stop 7c9e6a21"
+     },
+     "process": "Stops the running chat and waits up to 30 seconds. If the chat does not stop, the mover gives up and nothing has changed. A very long chat is summarized first, to save usage on the new account.",
+     "result": {
+      "label": "Stopped chat",
+      "example": "7c9e6a21: no running process"
+     },
+     "file": "claude_accounts.py",
+     "quote": "cli([\"stop\", ident])",
+     "near": 573,
+     "verified": true,
+     "line": 573,
+     "snippet": {
+      "start": 570,
+      "lines": [
+       "    if back == to:",
+       "        return True, \"already on \" + label_of(to)",
+       "    if s.get(\"pid\"):",
+       "        cli([\"stop\", ident])",
+       "        if not wait_until(lambda: not any(x[\"id\"] == ident and x.get(\"pid\") for x in sessions()), 30, 1):",
+       "            return False, \"could not stop it; nothing changed\"",
+       "    note = \"\" if full else compact(s, st, back)",
+       "    hold = os.path.join(STATE, \"moving-\" + ident)",
+       "    os.makedirs(hold, mode=0o700)   # fails if an earlier move was cut off: never overwrite what it set aside"
+      ]
+     }
+    },
+    {
+     "from": "mover",
+     "to": "files",
+     "title": "Set the files aside",
+     "changes": true,
+     "sent": {
+      "label": "Chat folder",
+      "example": "~/.claude/jobs/7c9e6a21"
+     },
+     "process": "Moves the chat's files to a holding folder, because the next step would delete them.",
+     "result": {
+      "label": "Holding folder",
+      "example": "moving-7c9e6a21/\n  state.json\n  timeline.jsonl\n  …"
+     },
+     "file": "claude_accounts.py",
+     "quote": "os.rename(os.path.join(me_dir, f), os.path.join(hold, f))",
+     "near": 584,
+     "verified": true,
+     "line": 584,
+     "snippet": {
+      "start": 581,
+      "lines": [
+       "        if f in logs:",
+       "            shutil.copy2(os.path.join(me_dir, f), hold)",
+       "        else:",
+       "            os.rename(os.path.join(me_dir, f), os.path.join(hold, f))",
+       "    state_file = os.path.join(me_dir, \"state.json\")",
+       "    if not st.get(\"worktreePath\") or release_worktree(state_file):",
+       "        cli([\"rm\", ident])",
+       "    removed = not os.path.exists(state_file)",
+       "    if not removed:"
+      ]
+     }
+    },
+    {
+     "from": "mover",
+     "to": "cli",
+     "title": "Take it off the list",
+     "changes": true,
+     "sent": {
+      "label": "Remove command",
+      "example": "claude rm 7c9e6a21"
+     },
+     "process": "Claude Code forgets the old entry but keeps the conversation. If it refuses, the mover puts everything back and the chat stays on personal.",
+     "result": {
+      "label": "Kept conversation",
+      "example": "list entry:   gone\nconversation: still there"
+     },
+     "file": "claude_accounts.py",
+     "quote": "cli([\"rm\", ident])",
+     "near": 587,
+     "verified": true,
+     "line": 587,
+     "snippet": {
+      "start": 584,
+      "lines": [
+       "            os.rename(os.path.join(me_dir, f), os.path.join(hold, f))",
+       "    state_file = os.path.join(me_dir, \"state.json\")",
+       "    if not st.get(\"worktreePath\") or release_worktree(state_file):",
+       "        cli([\"rm\", ident])",
+       "    removed = not os.path.exists(state_file)",
+       "    if not removed:",
+       "        shutil.copy2(os.path.join(hold, \"state.json\"), state_file)   # with its worktree",
+       "    home = os.path.join(JOBS, new_id(s)) if removed else me_dir",
+       "    os.makedirs(me_dir, mode=0o700, exist_ok=True)"
+      ]
+     }
+    },
+    {
+     "from": "mover",
+     "to": "cli",
+     "title": "Resume on work",
+     "changes": true,
+     "sent": {
+      "label": "Resume command",
+      "example": "claude --bg --resume <session ID>\nlogin folder: ~/.claude-account2"
+     },
+     "process": "Starts the same conversation with the login of the work account. If that fails, it is started again on personal.",
+     "result": {
+      "label": "Running chat",
+      "example": "backgrounded · 7c9e6a21"
+     },
+     "file": "claude_accounts.py",
+     "quote": "args = [\"--bg\", \"--resume\", s[\"sessionId\"]] + options(st, s.get(\"name\")) + ([\"--\", prompt] if prompt else [])",
+     "near": 495,
+     "verified": true,
+     "line": 495,
+     "snippet": {
+      "start": 492,
+      "lines": [
+       "    extra = {VAR: folder} if folder else {}",
+       "    if st.get(\"bgIsolation\"):",
+       "        extra[\"CLAUDE_BG_ISOLATION\"] = st[\"bgIsolation\"]",
+       "    args = [\"--bg\", \"--resume\", s[\"sessionId\"]] + options(st, s.get(\"name\")) + ([\"--\", prompt] if prompt else [])",
+       "    code, out = cli(args, cwd=folder_of(s, st), extra=extra)",
+       "    return re.search(r\"backgrounded\\W+%s\" % re.escape(new_id(s)), out) is not None, out.strip()",
+       "",
+       "",
+       "COMPACT_FROM = 100000   # context tokens; about 50k of any chat is the system prompt and tools, which every move pays"
+      ]
+     }
+    },
+    {
+     "from": "mover",
+     "to": "mac",
+     "title": "Tell you it is done",
+     "changes": true,
+     "sent": {
+      "label": "Result",
+      "example": "moved to work"
+     },
+     "process": "Writes one line to a log and shows a notification on a Mac.",
+     "result": {
+      "label": "Notification",
+      "example": "Claude: fix-login-bug\nmoved to work. Open the chat again."
+     },
+     "file": "claude_accounts.py",
+     "quote": "\"%s. %s\" % (msg, \"Open the chat again.\" if ok else \"\"), \"Claude: %s\" % (name or ident)],",
+     "near": 625,
+     "verified": true,
+     "line": 625,
+     "snippet": {
+      "start": 622,
+      "lines": [
+       "        f.write(\"%s %s %s %s\\n\" % (time.strftime(\"%F %T\"), ident, \"ok\" if ok else \"FAILED\", msg))",
+       "    if sys.platform == \"darwin\":",
+       "        subprocess.run([\"osascript\", \"-e\", \"on run a\\ndisplay notification (item 1 of a) with title (item 2 of a)\\nend run\",",
+       "                        \"%s. %s\" % (msg, \"Open the chat again.\" if ok else \"\"), \"Claude: %s\" % (name or ident)],",
+       "                       capture_output=True)",
+       "",
+       "",
+       "SWITCH_HELP = \"\"\"clam switch [work|personal|other|best] [--session ID-or-name] [--then PROMPT] [--new] [--full]",
+       ""
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Ask the other account's Jira",
+   "trigger": "You ask about a Jira issue in a personal chat, but only the work account has Jira.",
+   "outcome": "The answer is in your chat, which never left the personal account.",
+   "final": {
+    "label": "Answer in your chat",
+    "example": "SHOP-42 is In Review."
+   },
+   "steps": [
+    {
+     "from": "you",
+     "to": "chat",
+     "title": "Ask about an issue",
+     "changes": false,
+     "sent": {
+      "label": "Your question",
+      "example": "What is the status of SHOP-42?"
+     },
+     "process": "This chat has no Jira connector. The skill tells Claude to find out which account has it, without switching.",
+     "result": {
+      "label": "Command to run",
+      "example": "clam route atlassian"
+     },
+     "file": "skills/clam/SKILL.md",
+     "quote": "1. `clam route <connector>`: which login has it, and its tool names (read / change). No tokens.",
+     "near": 38,
+     "verified": true,
+     "line": 38,
+     "snippet": {
+      "start": 35,
+      "lines": [
+       "",
+       "Use `clam ask` when this chat's login lacks the connector, and also for big reads it has (long pages, all comments,",
+       "many issues): the data then stays out of this chat. Do not switch; do not ask the user to reconnect.",
+       "1. `clam route <connector>`: which login has it, and its tool names (read / change). No tokens.",
+       "2. Plan: the tools in order, the values you know, and what to return. Short facts: ask for them. Long content (full",
+       "   text, lists, tables): ask for it in full; it is saved to a file and you get a two-line summary and the path.",
+       "3. `clam ask <connector> --tools a,b \"<plan>\"`.",
+       "4. Read only what you need from the saved file: Grep it, or Read with offset and limit. Never Read it all unless the",
+       "   user wants all of it. Show the user the part they asked for."
+      ]
+     }
+    },
+    {
+     "from": "chat",
+     "to": "command",
+     "title": "Look for the connector",
+     "changes": false,
+     "sent": {
+      "label": "Command",
+      "example": "clam route atlassian"
+     },
+     "process": "Looks up the connector by name. If several match, it lists them so that Claude can pick one.",
+     "result": {
+      "label": "Search word",
+      "example": "atlassian"
+     },
+     "file": "claude_route.py",
+     "quote": "k, name, per = find(cat, \" \".join(args))",
+     "near": 237,
+     "verified": true,
+     "line": 237,
+     "snippet": {
+      "start": 234,
+      "lines": [
+       "        return",
+       "    cat = catalog()",
+       "    if args:",
+       "        k, name, per = find(cat, \" \".join(args))",
+       "        ok = where(per)",
+       "        if not ok:",
+       "            return print(\"%s is not connected on any account (%s). Connect it at claude.ai, Settings, Connectors.\"",
+       "                         % (name, \", \".join(\"%s: %s\" % (ca.label_of(n), s[\"status\"]) for n, s in per.items())))",
+       "        tools = per[ok[0]][\"tools\"]"
+      ]
+     }
+    },
+    {
+     "from": "command",
+     "to": "catalog",
+     "title": "Read the connector list",
+     "changes": false,
+     "sent": {
+      "label": "Lookup",
+      "example": "atlassian"
+     },
+     "process": "Reads the saved list, so this costs no tokens. A list older than a day is renewed in the background.",
+     "result": {
+      "label": "Where it works",
+      "example": "Atlassian: work\nread: getJiraIssue, …"
+     },
+     "file": "claude_route.py",
+     "quote": "with open(path()) as f:",
+     "near": 102,
+     "verified": true,
+     "line": 102,
+     "snippet": {
+      "start": 99,
+      "lines": [
+       "",
+       "def load():",
+       "    try:",
+       "        with open(path()) as f:",
+       "            return json.load(f)",
+       "    except (OSError, ValueError):",
+       "        return {}",
+       "",
+       ""
+      ]
+     }
+    },
+    {
+     "from": "chat",
+     "to": "command",
+     "title": "Send a short plan",
+     "changes": false,
+     "sent": {
+      "label": "Plan",
+      "example": "clam ask atlassian\n  --tools getJiraIssue\n  \"Get SHOP-42, return its status\""
+     },
+     "process": "Allows only tools that read. A tool that could change data is refused unless you agreed and Claude added --write.",
+     "result": {
+      "label": "Allowed tools",
+      "example": "getJiraIssue"
+     },
+     "file": "claude_route.py",
+     "quote": "tools = [t for t in tools if is_read(t)]",
+     "near": 312,
+     "verified": true,
+     "line": 312,
+     "snippet": {
+      "start": 309,
+      "lines": [
+       "            sys.exit(\"%s has no tool %s. Its tools: clam route %s\" % (name, \", \".join(unknown), query))",
+       "    if not write:",
+       "        blocked = [t for t in tools if not is_read(t)]",
+       "        tools = [t for t in tools if is_read(t)]",
+       "        if not tools:",
+       "            sys.exit(\"%s may change data: ask the user first, then add --write\" % \", \".join(blocked))",
+       "    saved = os.path.join(results_dir(), hashlib.sha256(json.dumps([to, k, sorted(tools), plan, model]).encode())",
+       "                         .hexdigest()[:12] + \".md\")",
+       "    if not write and not fresh and os.path.exists(saved) and time.time() - os.path.getmtime(saved) < CACHE_FOR:"
+      ]
+     }
+    },
+    {
+     "from": "command",
+     "to": "runner",
+     "title": "Start a helper on work",
+     "changes": false,
+     "sent": {
+      "label": "Plan and tools",
+      "example": "account: work\ntool:    getJiraIssue"
+     },
+     "process": "Starts a small model with the work login and only the named tool. It stops after 90 seconds without an answer.",
+     "result": {
+      "label": "Tool call",
+      "example": "getJiraIssue(\"SHOP-42\")"
+     },
+     "file": "claude_route.py",
+     "quote": "p = subprocess.Popen([exe()] + command(k, tools, all_tools, cat, plan, model), env=env_for(to), cwd=workdir(),",
+     "near": 324,
+     "verified": true,
+     "line": 324,
+     "snippet": {
+      "start": 321,
+      "lines": [
+       "        print(\"[clam ask: same request %d min ago, from the saved file, 0 tokens]\" % ((time.time() - os.path.getmtime(saved)) // 60))",
+       "        return 0",
+       "    started = time.time()",
+       "    p = subprocess.Popen([exe()] + command(k, tools, all_tools, cat, plan, model), env=env_for(to), cwd=workdir(),",
+       "                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding=\"utf-8\", errors=\"replace\")",
+       "    try:",
+       "        out, err = p.communicate(timeout=timeout)",
+       "    except subprocess.TimeoutExpired:",
+       "        p.kill()"
+      ]
+     }
+    },
+    {
+     "from": "runner",
+     "to": "jira",
+     "title": "Get the issue",
+     "changes": false,
+     "sent": {
+      "label": "Issue key",
+      "example": "SHOP-42"
+     },
+     "process": "Jira returns the whole issue. It stays with the helper, so your chat does not fill up with it.",
+     "result": {
+      "label": "Jira issue",
+      "example": "{ \"key\": \"SHOP-42\",\n  \"fields\": {\n    \"status\": { \"name\": \"In Review\" } } }"
+     },
+     "file": "claude_route.py",
+     "quote": "allowed = [\"mcp__%s__%s\" % (k, t) for t in tools]",
+     "near": 267,
+     "verified": true,
+     "line": 267,
+     "snippet": {
+      "start": 264,
+      "lines": [
+       "    \"\"\"The claude -p arguments: only `tools` of connector `k` loaded, every other connector and tool left out.\"\"\"",
+       "    others = sorted({\"mcp__\" + s for c in cat.values() for s in c.get(\"servers\", {}) if s != k})",
+       "    unused = [\"mcp__%s__%s\" % (k, t) for t in all_tools if t not in tools]",
+       "    allowed = [\"mcp__%s__%s\" % (k, t) for t in tools]",
+       "    args = [\"-p\", \"--model\", model, \"--output-format\", \"stream-json\", \"--verbose\"] + QUIET + [\"--system-prompt\", SYSTEM,",
+       "                                                                        \"--allowedTools\"] + allowed",
+       "    if others + unused:",
+       "        args += [\"--disallowedTools\"] + others + unused",
+       "    return args + [\"--\", plan]"
+      ]
+     }
+    },
+    {
+     "from": "command",
+     "to": "answers",
+     "title": "Save the full result",
+     "changes": true,
+     "sent": {
+      "label": "Answer and Jira data",
+      "example": "SHOP-42 is In Review.\n+ the full issue"
+     },
+     "process": "Saves everything to a file that only you can read. The same question within 30 minutes is answered from this file, for free.",
+     "result": {
+      "label": "Saved file",
+      "example": "<12 characters>.md"
+     },
+     "file": "claude_route.py",
+     "quote": "fd = os.open(saved, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)",
+     "near": 356,
+     "verified": true,
+     "line": 356,
+     "snippet": {
+      "start": 353,
+      "lines": [
+       "    for tool, body in results:",
+       "        text += \"\\n### %s (%d characters)\\n\\n%s\\n\" % (tool, len(body), body)",
+       "    if good:",
+       "        fd = os.open(saved, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)",
+       "        with os.fdopen(fd, \"w\") as f:",
+       "            f.write(text)",
+       "    show(answer, saved if good else None, len(text))",
+       "    print(\"[clam ask: %s on %s, %s, %d tool%s, %.1f s, %dk tokens there]\" % (",
+       "        name, ca.label_of(to), model, len(tools), \"\" if len(tools) == 1 else \"s\", time.time() - started, tokens / 1000))"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "repo": {
+  "name": "clam",
+  "branch": "",
+  "commit": "2b1d149d",
+  "link": "https://github.com/alfandysurya/clam/blob/2b1d149d1dc3162d91c95043dce6a820b815aec0/{file}#L{line}"
+ }
+}
