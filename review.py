@@ -56,7 +56,9 @@ impact_why, likelihood_why: one short sentence each, based on the code. Be stric
 start, code, result, harm: the story in 4 cards, in order: what sets it off, what the code does with it, the wrong result,
   who gets hurt. label: 2 to 5 words. text: one or two short sentences. example: realistic data for this one case, at most 6
   short lines ("" if it adds nothing). Use the same invented values in all 4 cards and in the test.
-expected, actual: the right result and the wrong one for that example, each at most 12 words.
+expected, actual: the right result and the wrong one for that example, each at most 12 words. Write both as the same plain
+  sentence, so only the difference stands out: "The voucher is saved as created" and "The voucher is saved as not found". Say
+  what the thing is before any code or ID.
 file, quote, near: the code that causes it. quote is ONE full line copied exactly from that file. near is its line number.
 fix: the smallest good fix in 1 or 2 plain sentences.
 edits: that fix as exact replacements. old must occur exactly once in the file and be copied exactly, with its indentation.
