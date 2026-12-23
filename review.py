@@ -31,7 +31,7 @@ RISK = obj(
     start=CARD, code=CARD, result=CARD, harm=CARD, expected=STR, actual=STR,
     file=STR, quote=STR, near={"type": "integer"},
     fix=STR, edits={"type": "array", "items": obj(file=STR, old=STR, new=STR)},
-    fake_data=STR, test=STR, cannot_test=STR, check_instead=STR,
+    fake_data=STR, assumes=STR, test=STR, cannot_test=STR, check_instead=STR,
 )
 
 PROMPT = """A code review of a pull request reported the problem below. The current directory holds the code with the pull
@@ -57,6 +57,9 @@ file, quote, near: the code that causes it. quote is ONE full line copied exactl
 fix: the smallest good fix in 1 or 2 plain sentences.
 edits: that fix as exact replacements. old must occur exactly once in the file and be copied exactly, with its indentation.
 fake_data: one or two plain sentences: what fake data the test uses, and why real data can look like that.
+assumes: what must be true outside this repo for the problem to happen, that the code here cannot confirm: how a library, an
+  outside service, a server setting or stored data behaves. One plain clause that fits after "This happens only if". ""
+  when the code alone proves it, or when it is common knowledge, such as that a network call can time out.
 test: a complete Python script that proves the problem. Rules:
   - It runs with the root of the repo as current directory, in a sandbox: no network, no cloud login, no BigQuery, no
     other programs. Only Python 3.11, its standard library and these packages exist: {packages}.
@@ -322,7 +325,7 @@ def explain_problem(finding, trees, work, python, args, say):
         empty = {"label": "", "text": "", "example": ""}
         best = {"title": finding["summary"][:90], "wrong": finding["failure_scenario"], "who": "", "impact": "medium", "impact_why": "Not rated: Claude gave no answer.",
                 "likelihood": "medium", "likelihood_why": "Not rated: Claude gave no answer.", "start": empty, "code": empty, "result": empty, "harm": empty, "expected": "", "actual": "",
-                "file": finding["file"], "quote": "", "near": finding["line"], "line": finding["line"], "verified": False, "fix": "", "edits": [], "diff": "", "fake_data": "",
+                "file": finding["file"], "quote": "", "near": finding["line"], "line": finding["line"], "verified": False, "fix": "", "edits": [], "diff": "", "fake_data": "", "assumes": "",
                 "test": "", "cannot_test": "The explanation step failed. Run the review again.", "check_instead": "", "runs": {}, "proof": "untested"}
     best["review"] = f"{finding['summary']} {finding['failure_scenario']}".strip()
     return finish(best)
@@ -347,7 +350,7 @@ def finish(risk):
 def rank(risks):
     proof = {"proven": 0, "shown": 1, "untested": 2, "not_shown": 3}
     # First what this pull request brings, then problems that were there before it, then what our own test could not show.
-    return sorted(risks, key=lambda r: (r["proof"] == "not_shown", r["new"] == "no", -SIZE[r["level"]], proof[r["proof"]], -SIZE[r["impact"]]))
+    return sorted(risks, key=lambda r: (r["proof"] == "not_shown", r["new"] == "no", -SIZE[r["level"]], proof[r["proof"]], bool(r["assumes"]), -SIZE[r["impact"]]))
 
 
 def message(r):
@@ -364,6 +367,8 @@ def message(r):
         note = " The SQL ran in DuckDB, not in BigQuery." if r["duckdb"] else ""
         parts.append(f"**Proof:** I ran the code of this PR on my computer with fake data. {r['fake_data']}{note}\n\n"
                      f"* Before this PR: {say[r['runs']['base']['state']]}{', the code may be new' if r['runs']['base']['state'] == 'broken' else ''}\n* This PR: {say[r['runs']['pr']['state']]}\n* With the fix below: {say[r['runs']['fixed']['state']]}")
+        if r["assumes"]:
+            parts.append(f"**Please confirm:** this happens only if {r['assumes'].rstrip('.')}. The test takes this as given.")
         parts.append(fence("\n".join(r["runs"]["pr"]["output"].splitlines()[-12:])))
     elif r["proof"] == "not_shown":
         parts.append("**Not confirmed:** my local test with fake data did not show this problem. Please check it.")

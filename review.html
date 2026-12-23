@@ -71,6 +71,7 @@ const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement
 const SIZE = { high: 'High', medium: 'Medium', low: 'Low' }, NUM = { low: 0, medium: 1, high: 2 };
 const PROOF = { proven: '✓ Proven with fake data', shown: '✓ Happens with fake data', untested: 'Not tested here', not_shown: 'Test did not show it' };
 const RAN = { bug: '✕ Wrong result', fine: '✓ Right result', broken: 'Could not run' };
+const happens = r => r.proof === 'proven' || r.proof === 'shown', badge = r => happens(r) && r.assumes ? '? Happens under one condition' : PROOF[r.proof];
 let now = 0;
 
 $('home').hidden = !D.home;
@@ -78,14 +79,14 @@ $('name').textContent = D.pr.title; $('about').textContent = `${D.pr.repo} #${D.
 $('about').append(el('a', { href: D.pr.url, target: '_blank', rel: 'noopener', textContent: 'Open in Bitbucket' }));
 
 // The answer first. A problem that was there before, or that the test could not show, does not count.
-{ const real = R.filter(r => r.proof !== 'not_shown' && r.new !== 'no'), old = R.filter(r => r.proof !== 'not_shown' && r.new === 'no').length, hidden = R.length - real.length - old, high = real.filter(r => r.level === 'high'), proven = r => r.proof === 'proven' || r.proof === 'shown', count = real.filter(proven).length;
+{ const real = R.filter(r => r.proof !== 'not_shown' && r.new !== 'no'), old = R.filter(r => r.proof !== 'not_shown' && r.new === 'no').length, hidden = R.length - real.length - old, high = real.filter(r => r.level === 'high'), proven = r => happens(r) && !r.assumes, count = real.filter(proven).length, maybe = real.filter(r => happens(r) && r.assumes).length;
   const [text, cls] = high.some(proven) ? ['Do not merge yet', 'high'] : high.length ? ['Check the high risks before you merge', 'high'] : real.some(r => r.level === 'medium') ? ['Look at the medium risks before you merge', 'medium'] : real.length ? ['Only small points', 'low'] : [old ? 'This PR brings no new problem' : 'No problem found', 'ok'];
   $('verdict').classList.add(cls); $('verdict').querySelector('b').textContent = text;
   const parts = ['high', 'medium', 'low'].map(l => [real.filter(r => r.level === l).length, l]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(', ');
-  $('verdict').querySelector('span').textContent = real.length ? `${parts}. ${count} of ${real.length} seen going wrong in a local test.` + (hidden ? ` ${hidden} more could not be shown.` : '') : 'A person should still read the change.';
+  $('verdict').querySelector('span').textContent = real.length ? `${parts}. ${count} of ${real.length} seen going wrong in a local test.${maybe ? ` ${maybe} more go${maybe > 1 ? '' : 'es'} wrong only under a condition to confirm.` : ''}` + (hidden ? ` ${hidden} more could not be shown.` : '') : 'A person should still read the change.';
   if (old) $('verdict').querySelector('span').append(` ${old} older problem${old > 1 ? 's were' : ' was'} there before this PR.`); }
 
-R.forEach((r, i) => $('risks').append(el('li', {}, el('button', { className: r.level + (r.proof === 'not_shown' ? ' weak' : ''), onclick: () => show(i) }, el('span', { className: 'num', textContent: i + 1 }), el('span', {}, r.title, el('small', { textContent: `${SIZE[r.level]} · ${PROOF[r.proof]}${r.new === 'no' ? ' · Older than this PR' : ''}` }))))));
+R.forEach((r, i) => $('risks').append(el('li', {}, el('button', { className: r.level + (r.proof === 'not_shown' ? ' weak' : ''), onclick: () => show(i) }, el('span', { className: 'num', textContent: i + 1 }), el('span', {}, r.title, el('small', { textContent: `${SIZE[r.level]} · ${badge(r)}${r.new === 'no' ? ' · Older than this PR' : ''}` }))))));
 $('grid').append(el('span', { className: 'y', textContent: 'How bad →' }));
 for (const impact of ['high', 'medium', 'low']) for (const likelihood of ['low', 'medium', 'high']) { const n = (NUM[impact] + 1) * (NUM[likelihood] + 1);
   $('grid').append(el('div', { className: n >= 6 ? 'high' : n >= 3 ? 'medium' : 'low', title: `${SIZE[impact]} impact, ${likelihood} likelihood` }, ...R.flatMap((r, i) => r.impact === impact && r.likelihood === likelihood ? [el('button', { className: 'num', textContent: i + 1, title: r.title, onclick: () => show(i) })] : []))); }
@@ -104,7 +105,7 @@ function show(i) {
   history.replaceState(null, '', '#' + (i + 1));
   const chip = (t, c = '') => el('span', { className: 'chip ' + c, textContent: t });
   $('title').className = r.level;
-  $('title').replaceChildren(el('div', { className: 'chips' }, chip(SIZE[r.level] + ' risk', 'size'), chip(PROOF[r.proof], r.proof), ...(r.new === 'yes' ? [chip('New in this PR')] : r.new === 'no' ? [chip('Was there before this PR')] : [])),
+  $('title').replaceChildren(el('div', { className: 'chips' }, chip(SIZE[r.level] + ' risk', 'size'), chip(badge(r), happens(r) && r.assumes ? '' : r.proof), ...(r.new === 'yes' ? [chip('New in this PR')] : r.new === 'no' ? [chip('Was there before this PR')] : [])),
     el('h2', { textContent: r.title }), el('p', { textContent: r.start.label ? r.wrong : `${r.wrong} ${r.who}` }), el('p', { className: 'cap', textContent: `How bad: ${r.impact}. ${r.impact_why} How likely: ${r.likelihood}. ${r.likelihood_why}` }));
   const cards = [['1. It starts with', r.start, 'var(--trigger)'], ['2. The code', r.code, 'var(--code)'], ['3. What goes wrong', r.result, 'var(--danger)'], ['4. Who gets hurt', r.harm, 'var(--person)']];
   $('chain').replaceChildren(...cards.filter(c => c[1].label).map(([t, c, color], k) => { const li = el('li', { className: k === 2 ? 'bad' : '' }, el('small', { textContent: t }), el('b', { textContent: c.label }), el('p', { textContent: c.text }), ...(c.example ? [el('pre', { textContent: c.example })] : [])); li.style.setProperty('--i', k); li.style.setProperty('--c', color); return li; }));
@@ -113,7 +114,7 @@ function show(i) {
   const runs = r.runs.pr && el('ul', { className: 'runs' }, ...[['Before this PR', 'base'], ['This PR', 'pr'], ['With the fix', 'fixed']].map(([t, k]) => el('li', { className: r.runs[k].state, title: r.runs[k].output }, el('span', { textContent: t }), k === 'base' && r.runs[k].state === 'broken' ? 'Could not run, may be new code' : RAN[r.runs[k].state])));
   const test = r.test && el('details', {}, el('summary', { textContent: 'The test script' }), el('pre', { className: 'code', textContent: r.test }));
   const why = r.proof === 'untested' ? (r.cannot_test || 'The test itself failed, so it proves nothing. Its output is below.') : r.proof === 'not_shown' ? 'The code gave the right result in our test. The review may be wrong here.' : '';
-  const proof = panel('Proof', 'var(--primary)', para(why), runs, cap(r.fake_data && 'Fake data: ' + r.fake_data), cap(r.duckdb && 'The SQL ran in DuckDB, not in BigQuery. Small differences are possible.'),
+  const proof = panel('Proof', 'var(--primary)', para(why), runs, para(happens(r) && r.assumes && 'Confirm first: this happens only if ' + r.assumes), cap(r.fake_data && 'Fake data: ' + r.fake_data), cap(r.duckdb && 'The SQL ran in DuckDB, not in BigQuery. Small differences are possible.'),
     r.runs.pr && el('pre', { textContent: r.runs.pr.output || '(no output)' }), para(r.check_instead && 'Check in staging: ' + r.check_instead), test);
   const url = D.pr.link && r.line && D.pr.link.replace('{file}', () => r.file.split('/').map(encodeURIComponent).join('/')).replace('{line}', r.line), place = `${r.file}:${r.line || '?'}`;
   const snip = r.snippet && el('pre', { className: 'code' }, ...r.snippet.lines.flatMap((l, k) => { const n = r.snippet.start + k, t = `${String(n).padStart(4)}  ${l}\n`; return n === r.line ? [el('mark', { textContent: t })] : [t]; }));

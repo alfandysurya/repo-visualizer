@@ -23,6 +23,7 @@ Replace `<tool>` with that folder (resolve links first: `realpath` of this file'
 After a run, tell the user the page path, the high risks first, and for each one if the test proved it:
 
 - `proven`: wrong result on the pull request, right result with the fix.
+- `proven` with `assumes` filled: it goes wrong only if that condition is true. Say the condition, do not call it proven.
 - `shown`: wrong result on the pull request, but the fix is not confirmed.
 - `untested`: no test, or the test itself failed. This says nothing about the risk.
 - `not_shown`: the test gave the right result. The review may be wrong here.

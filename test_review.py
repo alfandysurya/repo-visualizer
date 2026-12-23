@@ -20,13 +20,14 @@ assert judge({}) == "untested"
 assert level({"impact": "high", "likelihood": "medium"}) == "high"
 assert level({"impact": "high", "likelihood": "low"}) == "medium"
 assert level({"impact": "medium", "likelihood": "low"}) == "low"
-r = lambda size, proof, new="yes": {"level": size, "proof": proof, "impact": size, "new": new}
+r = lambda size, proof, new="yes": {"level": size, "proof": proof, "impact": size, "new": new, "assumes": ""}
 assert rank([r("high", "not_shown"), r("high", "proven", "no"), r("low", "proven"), r("high", "untested"), r("high", "proven")]) == [r("high", "proven"), r("high", "untested"), r("low", "proven"), r("high", "proven", "no"), r("high", "not_shown")], "old problems come after new ones"
 
-risk = {"level": "high", "title": "T", "file": "m.py", "line": 2, "wrong": "W.", "who": "Who.", "expected": "3", "actual": "-1", "proof": "proven", "duckdb": True, "new": "yes", "fake_data": "Two numbers.",
+risk = {"level": "high", "title": "T", "file": "m.py", "line": 2, "wrong": "W.", "who": "Who.", "expected": "3", "actual": "-1", "proof": "proven", "duckdb": True, "new": "yes", "assumes": "", "fake_data": "Two numbers.",
         "runs": run("fine", "bug", "fine"), "cannot_test": "", "check_instead": "", "fix": "Add.", "diff": "-a\n+```b"}
 text = message(risk)
 assert "This PR: wrong result" in text and "DuckDB, not in BigQuery" in text and text.count("```") == 4, "code in the comment must not close its own block"
+assert "Please confirm" not in text and "only if the list is empty." in message({**risk, "assumes": "the list is empty."})
 assert "did not show" in message({**risk, "proof": "not_shown"}) and "Proof:" not in message({**risk, "proof": "untested", "cannot_test": "x"})
 assert "</script><b>" not in render({"pr": {}, "risks": ["</script><b>"]}, "review.html")
 

@@ -195,7 +195,7 @@ def ask(prompt, src, args, say, schema=SCHEMA, flags=READ_ONLY, writing="Writing
         try:
             p.stdin.write(prompt)
             p.stdin.close()
-            out = {}
+            out, skills = {}, {None}
             for line in p.stdout:
                 try:
                     event = json.loads(line)
@@ -205,7 +205,10 @@ def ask(prompt, src, args, say, schema=SCHEMA, flags=READ_ONLY, writing="Writing
                     out = event
                 elif event.get("type") == "assistant":
                     for c in event["message"]["content"]:
-                        if first and c.get("name") == "StructuredOutput" and set(schema["required"]) <= set(c["input"]):
+                        if c.get("name") == "Skill":
+                            skills.add(c["id"])
+                        # Only the skill itself or the main Claude: a helper agent may hold only part of the answer.
+                        if first and c.get("name") == "StructuredOutput" and event.get("parent_tool_use_id") in skills and set(schema["required"]) <= set(c["input"]):
                             return c["input"]
                         if c.get("type") == "tool_use":
                             i = c["input"]
